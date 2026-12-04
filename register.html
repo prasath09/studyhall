@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Wayforward Study Centre Registration</title>
+
+  <style>
+    :root {
+      --primary: #1f4e78;
+      --primary-dark: #163a5a;
+      --background: #f3f6fa;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dbe2ea;
+      --success: #166534;
+      --success-background: #dcfce7;
+      --danger: #b91c1c;
+      --danger-background: #fee2e2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 24px 18px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 25px;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .page {
+      max-width: 850px;
+      margin: 28px auto;
+      padding: 0 16px 35px;
+    }
+
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 25px rgba(15, 23, 42, 0.07);
+    }
+
+    .card-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .card-header p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .form-body {
+      padding: 22px;
+    }
+
+    .fee-information {
+      display: grid;
+      grid-template-columns:
+        repeat(3, minmax(120px, 1fr));
+      gap: 12px;
+      background: #edf4fa;
+      border: 1px solid #cfe0ee;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 22px;
+    }
+
+    .fee-box {
+      text-align: center;
+    }
+
+    .fee-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .fee-value {
+      margin-top: 6px;
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .form-group {
+      min-width: 0;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .required {
+      color: var(--danger);
+    }
+
+    .form-control {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 11px;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea.form-control {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(31, 78, 120, 0.12);
+    }
+
+    .help-text {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+
+    .radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      min-height: 44px;
+      align-items: center;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .photo-upload-box {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 15px;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .photo-preview {
+      width: 120px;
+      height: 145px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      display: none;
+    }
+
+    .photo-placeholder {
+      width: 120px;
+      height: 145px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+      padding: 10px;
+    }
+
+    .photo-actions {
+      min-width: 0;
+    }
+
+    .photo-actions input[type="file"] {
+      width: 100%;
+    }
+
+    .declaration {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-top: 20px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .declaration input {
+      margin-top: 3px;
+    }
+
+    .action-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .button-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .button-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .message {
+      display: none;
+      border-radius: 9px;
+      padding: 13px 15px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .message-error {
+      display: block;
+      background: var(--danger-background);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .message-success {
+      display: block;
+      background: var(--success-background);
+      color: var(--success);
+      border: 1px solid #86efac;
+    }
+
+    .success-panel {
+      display: none;
+      text-align: center;
+      padding: 42px 22px;
+    }
+
+    .success-icon {
+      width: 65px;
+      height: 65px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--success-background);
+      color: var(--success);
+      font-size: 34px;
+      font-weight: 800;
+    }
+
+    .success-panel h2 {
+      margin: 0;
+      color: var(--success);
+    }
+
+    .success-panel p {
+      margin: 12px auto 0;
+      max-width: 530px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .application-number {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 12px 20px;
+      background: #edf4fa;
+      border: 1px solid #cfe0ee;
+      border-radius: 8px;
+      color: var(--primary);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 650px) {
+      .header h1 {
+        font-size: 21px;
+      }
+
+      .page {
+        margin-top: 17px;
+      }
+
+      .form-body {
+        padding: 17px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-group.full-width {
+        grid-column: auto;
+      }
+
+      .fee-information {
+        grid-template-columns: 1fr;
+      }
+
+      .fee-box {
+        padding: 5px;
+      }
+
+      .action-bar {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .photo-upload-box {
+        grid-template-columns: 1fr;
+      }
+
+      .photo-preview,
+      .photo-placeholder {
+        margin: 0 auto;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+  </style>
+
+  <script src="./api-config.js"></script>
+  <script src="./api-client.js"></script>
+</head>
+
+<body>
+
+  <header class="header">
+    <h1>Wayforward Study Centre</h1>
+    <p>New Membership Registration</p>
+  </header>
+
+  <main class="page">
+
+    <section class="form-card">
+
+      <div id="registrationSection">
+
+        <div class="card-header">
+          <h2>Student Registration Form</h2>
+
+          <p>
+            Submit your details below. Seat allocation and
+            membership activation will be completed by the
+            administrator after verification and payment.
+          </p>
+        </div>
+
+        <div class="form-body">
+
+          <div
+            id="messageBox"
+            class="message"
+          ></div>
+
+          <div class="fee-information">
+            <div class="fee-box">
+              <div class="fee-label">
+                Monthly Subscription
+              </div>
+
+              <div
+                id="monthlyFeeDisplay"
+                class="fee-value"
+              >
+                ₹0
+              </div>
+            </div>
+
+            <div class="fee-box">
+              <div class="fee-label">
+                Refundable Deposit
+              </div>
+
+              <div
+                id="depositDisplay"
+                class="fee-value"
+              >
+                ₹0
+              </div>
+            </div>
+
+            <div class="fee-box">
+              <div class="fee-label">
+                Initial Amount
+              </div>
+
+              <div
+                id="initialAmountDisplay"
+                class="fee-value"
+              >
+                ₹0
+              </div>
+            </div>
+          </div>
+
+          <form
+            id="registrationForm"
+            onsubmit="submitRegistration(event)"
+          >
+
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label for="branchId">
+                  Select Branch
+                  <span class="required">*</span>
+                </label>
+                <select
+                  id="branchId"
+                  class="form-control"
+                  required
+                  onchange="updateBranchFeeInformation()"
+                >
+                  <option value="">Loading branches...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="studentName">
+                  Name
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="studentName"
+                  class="form-control"
+                  type="text"
+                  maxlength="100"
+                  autocomplete="name"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="fatherName">
+                  Father’s Name
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="fatherName"
+                  class="form-control"
+                  type="text"
+                  maxlength="100"
+                  required
+                >
+              </div>
+
+              <div class="form-group full-width">
+                <label for="address">
+                  Address
+                  <span class="required">*</span>
+                </label>
+                <textarea
+                  id="address"
+                  class="form-control"
+                  maxlength="500"
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-group full-width">
+                <label>
+                  Gender
+                  <span class="required">*</span>
+                </label>
+                <div class="radio-group">
+                  <label class="radio-option">
+                    <input type="radio" name="gender" value="Male" required>
+                    Male
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="gender" value="Female">
+                    Female
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="gender" value="Transgender">
+                    Transgender
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="mobileNumber">
+                  Contact Number
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="mobileNumber"
+                  class="form-control"
+                  type="tel"
+                  maxlength="10"
+                  inputmode="numeric"
+                  pattern="[6-9][0-9]{9}"
+                  autocomplete="tel"
+                  required
+                >
+                <div class="help-text">
+                  Enter a valid 10-digit mobile number.
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="emergencyContact">
+                  Emergency Contact Number
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="emergencyContact"
+                  class="form-control"
+                  type="tel"
+                  maxlength="10"
+                  inputmode="numeric"
+                  pattern="[6-9][0-9]{9}"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="emailId">
+                  Mail ID
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="emailId"
+                  class="form-control"
+                  type="email"
+                  maxlength="150"
+                  autocomplete="email"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="aadhaarNumber">
+                  Aadhaar Number
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="aadhaarNumber"
+                  class="form-control"
+                  type="text"
+                  maxlength="12"
+                  inputmode="numeric"
+                  pattern="[0-9]{12}"
+                  required
+                >
+                <div class="help-text">
+                  Enter the 12-digit Aadhaar number.
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="qualification">
+                  Qualification
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="qualification"
+                  class="form-control"
+                  type="text"
+                  maxlength="150"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="courseExam">
+                  Course Pursuing
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="courseExam"
+                  class="form-control"
+                  type="text"
+                  maxlength="150"
+                  placeholder="Example: TNPSC, UPSC, CA, Banking"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="preferredJoiningDate">
+                  Preferred Joining Date
+                  <span class="required">*</span>
+                </label>
+                <input
+                  id="preferredJoiningDate"
+                  class="form-control"
+                  type="date"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="referralSource">
+                  How did you find out about us?
+                  <span class="required">*</span>
+                </label>
+                <select
+                  id="referralSource"
+                  class="form-control"
+                  required
+                >
+                  <option value="">Select an option</option>
+                  <option value="Friend / Relative">Friend / Relative</option>
+                  <option value="Google Search">Google Search</option>
+                  <option value="Instagram">Instagram</option>
+                  <option value="Facebook">Facebook</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Banner / Notice">Banner / Notice</option>
+                  <option value="Walk-in">Walk-in</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="form-group full-width">
+                <label for="studentPhoto">
+                  Student Photo
+                  <span class="help-text">(Optional)</span>
+                </label>
+
+                <div class="photo-upload-box">
+                  <div>
+                    <div
+                      id="photoPlaceholder"
+                      class="photo-placeholder"
+                    >
+                      No photo selected
+                    </div>
+                    <img
+                      id="photoPreview"
+                      class="photo-preview"
+                      alt="Student photo preview"
+                    >
+                  </div>
+
+                  <div class="photo-actions">
+                    <input
+                      id="studentPhoto"
+                      class="form-control"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onchange="previewStudentPhoto(event)"
+                    >
+                    <div class="help-text">
+                      Optional. JPG, PNG or WEBP only. Maximum size: 2 MB.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+
+            </div>
+
+            <label class="declaration">
+              <input
+                id="declaration"
+                type="checkbox"
+                required
+              >
+
+              <span>
+                I confirm that the information provided is
+                correct. I understand that submitting this form
+                does not automatically reserve or allocate a seat.
+                The administrator will confirm seat availability,
+                payment and membership activation.
+              </span>
+            </label>
+
+            <div class="action-bar">
+              <button
+                type="button"
+                class="button button-secondary"
+                onclick="resetRegistrationForm()"
+              >
+                Clear
+              </button>
+
+              <button
+                id="submitButton"
+                type="submit"
+                class="button button-primary"
+              >
+                Submit Registration
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+      <div
+        id="successPanel"
+        class="success-panel"
+      >
+        <div class="success-icon">
+          ✓
+        </div>
+
+        <h2>Registration Submitted</h2>
+
+        <p id="successMessage">
+          Your application has been submitted successfully.
+        </p>
+
+        <div
+          id="applicationNumber"
+          class="application-number"
+        ></div>
+
+        <p>
+          Please keep this application number for reference.
+          The administrator will contact you after verification.
+        </p>
+
+        <button
+          type="button"
+          class="button button-primary"
+          onclick="submitAnotherRegistration()"
+        >
+          Submit Another Registration
+        </button>
+      </div>
+
+    </section>
+
+    <div class="footer-note">
+      Monthly subscription and refundable deposit are subject
+      to confirmation by the selected branch administrator.
+    </div>
+
+  </main>
+
+  <script>
+    let branchList = [];
+
+    document.addEventListener(
+      'DOMContentLoaded',
+      initialiseRegistrationForm
+    );
+
+    function initialiseRegistrationForm() {
+      setMinimumJoiningDate();
+
+      google.script.run
+        .withSuccessHandler(handleRegistrationFormData)
+        .withFailureHandler(handleServerFailure)
+        .getRegistrationFormData();
+    }
+
+    function handleRegistrationFormData(response) {
+      if (!response || !response.success) {
+        showError(
+          response?.message ||
+          'Unable to load registration form.'
+        );
+        return;
+      }
+
+      branchList = response.branches || [];
+
+      const branchSelect =
+        document.getElementById('branchId');
+
+      branchSelect.innerHTML =
+        '<option value="">Select a branch</option>';
+
+      branchList.forEach(branch => {
+        const option =
+          document.createElement('option');
+
+        option.value = branch.branchId;
+
+        option.textContent =
+          `${branch.branchName}, ${branch.city}`;
+
+        branchSelect.appendChild(option);
+      });
+
+      updateBranchFeeInformation();
+    }
+
+    function updateBranchFeeInformation() {
+      const branchId =
+        document.getElementById('branchId').value;
+
+      const selectedBranch = branchList.find(
+        branch => branch.branchId === branchId
+      );
+
+      const monthlyFee =
+        selectedBranch
+          ? Number(selectedBranch.monthlyFee) || 0
+          : 0;
+
+      const deposit =
+        selectedBranch
+          ? Number(selectedBranch.refundableDeposit) || 0
+          : 0;
+
+      document.getElementById(
+        'monthlyFeeDisplay'
+      ).textContent = formatCurrency(monthlyFee);
+
+      document.getElementById(
+        'depositDisplay'
+      ).textContent = formatCurrency(deposit);
+
+      document.getElementById(
+        'initialAmountDisplay'
+      ).textContent = formatCurrency(
+        monthlyFee + deposit
+      );
+    }
+
+    function submitRegistration(event) {
+      event.preventDefault();
+      hideMessage();
+
+      const form =
+        document.getElementById('registrationForm');
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+    const formData = {
+        branchId: document.getElementById('branchId').value,
+        studentName: document.getElementById('studentName').value,
+        fatherName: document.getElementById('fatherName').value,
+        gender: document.querySelector('input[name="gender"]:checked')?.value || '',
+        mobileNumber: document.getElementById('mobileNumber').value,
+        address: document.getElementById('address').value,
+        courseExam: document.getElementById('courseExam').value,
+        preferredJoiningDate: document.getElementById('preferredJoiningDate').value,
+        emergencyContact: document.getElementById('emergencyContact').value,
+        emailId: document.getElementById('emailId').value,
+        aadhaarNumber: document.getElementById('aadhaarNumber').value,
+        qualification: document.getElementById('qualification').value,
+        referralSource: document.getElementById('referralSource').value,
+        studentPhoto: getStudentPhotoData()
+    };
+
+      setSubmittingState(true);
+
+      google.script.run
+        .withSuccessHandler(handleRegistrationResponse)
+        .withFailureHandler(handleServerFailure)
+        .submitStudentRegistration(formData);
+    }
+
+
+    function previewStudentPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      const preview = document.getElementById('photoPreview');
+      const placeholder = document.getElementById('photoPlaceholder');
+
+      if (!file) {
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+        placeholder.style.display = 'flex';
+        return;
+      }
+
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        event.target.value = '';
+        showError('Please select a JPG, PNG or WEBP image.');
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        event.target.value = '';
+        showError('Student photo must not exceed 2 MB.');
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = function(loadEvent) {
+        preview.src = loadEvent.target.result;
+        preview.style.display = 'block';
+        placeholder.style.display = 'none';
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function getStudentPhotoData() {
+      const input = document.getElementById('studentPhoto');
+      const file = input.files && input.files[0];
+
+      if (!file) {
+        return null;
+      }
+
+      const preview = document.getElementById('photoPreview');
+
+      return {
+        fileName: file.name,
+        mimeType: file.type,
+        dataUrl: preview.src
+      };
+    }
+
+    function handleRegistrationResponse(response) {
+      setSubmittingState(false);
+
+      if (!response || !response.success) {
+        showError(
+          response?.message ||
+          'Unable to submit registration.'
+        );
+        return;
+      }
+
+      document.getElementById(
+        'registrationSection'
+      ).style.display = 'none';
+
+      document.getElementById(
+        'successPanel'
+      ).style.display = 'block';
+
+      document.getElementById(
+        'successMessage'
+      ).textContent =
+        `${response.studentName}, your application for ` +
+        `${response.branchName} has been received.`;
+
+      document.getElementById(
+        'applicationNumber'
+      ).textContent = response.applicationId;
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }
+
+    function setSubmittingState(isSubmitting) {
+      const button =
+        document.getElementById('submitButton');
+
+      button.disabled = isSubmitting;
+
+      button.textContent = isSubmitting
+        ? 'Submitting...'
+        : 'Submit Registration';
+    }
+
+    function resetRegistrationForm() {
+      document
+        .getElementById('registrationForm')
+        .reset();
+
+      setMinimumJoiningDate();
+      hideMessage();
+      updateBranchFeeInformation();
+
+      const preview = document.getElementById('photoPreview');
+      const placeholder = document.getElementById('photoPlaceholder');
+
+      preview.removeAttribute('src');
+      preview.style.display = 'none';
+      placeholder.style.display = 'flex';
+    }
+
+    function submitAnotherRegistration() {
+      document.getElementById(
+        'successPanel'
+      ).style.display = 'none';
+
+      document.getElementById(
+        'registrationSection'
+      ).style.display = 'block';
+
+      resetRegistrationForm();
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }
+
+    function setMinimumJoiningDate() {
+      const dateInput =
+        document.getElementById(
+          'preferredJoiningDate'
+        );
+
+      const today = new Date();
+
+      const localDate = new Date(
+        today.getTime() -
+        today.getTimezoneOffset() * 60000
+      );
+
+      const todayText =
+        localDate.toISOString().split('T')[0];
+
+      dateInput.min = todayText;
+      dateInput.value = todayText;
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(value) || 0;
+
+      return new Intl.NumberFormat(
+        'en-IN',
+        {
+          style: 'currency',
+          currency: 'INR',
+          maximumFractionDigits: 0
+        }
+      ).format(amount);
+    }
+
+    function showError(message) {
+      const box =
+        document.getElementById('messageBox');
+
+      box.className = 'message message-error';
+      box.textContent = message;
+    }
+
+    function hideMessage() {
+      const box =
+        document.getElementById('messageBox');
+
+      box.className = 'message';
+      box.textContent = '';
+    }
+
+    function handleServerFailure(error) {
+      setSubmittingState(false);
+
+      showError(
+        error?.message ||
+        'A server error occurred. Please try again.'
+      );
+    }
+  </script>
+
+</body>
+</html>

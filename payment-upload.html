@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0,viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e78">
+  <title>Wayforward Payment Receipt Upload</title>
+  <style>
+    :root{--primary:#1f4e78;--dark:#163a5a;--bg:#f3f6fa;--surface:#fff;--text:#1f2937;--muted:#64748b;--border:#dbe2ea;--success:#166534;--danger:#b91c1c}
+    *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}body{min-height:100vh;min-height:100dvh;margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden}input,select,textarea,button{font:inherit}button,select,input[type="file"]{-webkit-tap-highlight-color:transparent}
+    .header{background:var(--primary);color:#fff;padding:25px 18px;text-align:center}.header h1{margin:0;font-size:25px}.header p{margin:8px 0 0;font-size:14px;opacity:.92}
+    .page{max-width:850px;margin:28px auto;padding:0 16px 40px}.card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 8px 25px rgba(15,23,42,.07)}
+    .card-head{padding:20px 22px;border-bottom:1px solid var(--border)}.card-head h2{margin:0;font-size:20px}.card-head p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.5}.body{padding:22px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.group{min-width:0}.full{grid-column:1/-1}label{display:block;margin-bottom:7px;font-size:13px;font-weight:700}.required{color:var(--danger)}
+    .control{width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:8px;padding:10px 11px;background:#fff;color:var(--text)}.control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,78,120,.12)}.control[readonly]{background:#f8fafc;color:#475569}
+    .lookup-row{display:grid;grid-template-columns:1fr auto;gap:9px}.button{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer}.primary{background:var(--primary);color:#fff}.secondary{background:#e5e7eb;color:#374151}.button:disabled{opacity:.65;cursor:not-allowed}
+    .member{display:none;margin:18px 0;padding:15px;border:1px solid #bbdfbd;border-radius:10px;background:#edf7ed}.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.info{background:#fff;border:1px solid #d1e7d3;border-radius:8px;padding:11px;text-align:center}.info small{display:block;color:var(--muted);font-weight:700}.info strong{display:block;margin-top:5px;color:var(--success)}
+    .upload{display:grid;grid-template-columns:180px 1fr;gap:16px;align-items:center;padding:15px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc}.preview{width:170px;height:170px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fff;display:none}.placeholder{width:170px;height:170px;border:1px solid var(--border);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:12px}.upload-picker{min-width:0}input[type="file"]{display:block;width:100%;max-width:100%;color:#334155}input[type="file"]::file-selector-button{min-height:44px;margin-right:10px;border:0;border-radius:8px;padding:10px 14px;background:#e2e8f0;color:#1e293b;font-weight:700;cursor:pointer}
+    .help{margin-top:6px;color:var(--muted);font-size:11px}.message{display:none;margin-bottom:17px;padding:12px;border-radius:8px;font-size:13px}.error{display:block;background:#fee2e2;color:var(--danger)}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:21px}
+    .success{display:none;padding:35px 22px;text-align:center}.success-icon{width:70px;height:70px;margin:0 auto 15px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#dcfce7;color:var(--success);font-size:36px;font-weight:800}.number{display:inline-block;margin:12px 0;padding:11px 18px;border-radius:8px;background:#eaf2f8;color:var(--primary);font-size:19px;font-weight:800}.success-actions{display:flex;justify-content:center;gap:10px;margin-top:18px}
+    @media(max-width:720px){
+      .header{padding:18px 14px}.header h1{font-size:22px}.header p{font-size:13px}
+      .page{width:100%;margin:14px auto;padding:0 10px calc(24px + env(safe-area-inset-bottom))}
+      .card{border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+      .card-head{padding:17px 16px}.card-head h2{font-size:19px}.body{padding:16px}
+      .grid,.member-grid{grid-template-columns:1fr;gap:15px}.full{grid-column:auto}
+      label{font-size:14px}.control{min-height:50px;padding:12px;font-size:16px;border-radius:9px}
+      .upload{grid-template-columns:1fr;gap:13px;padding:12px}.preview,.placeholder{width:100%;height:230px}
+      .lookup-row{grid-template-columns:1fr}.actions,.success-actions{flex-direction:column-reverse;gap:9px}
+      .button{width:100%;min-height:50px;padding:13px 16px;font-size:16px}
+      input[type="file"]{font-size:16px}.help{font-size:12px;line-height:1.45}
+      .message{font-size:14px;line-height:1.45}.success{padding:28px 16px}.number{max-width:100%;overflow-wrap:anywhere;font-size:17px}
+    }
+    @media(max-width:380px){.page{padding-left:7px;padding-right:7px}.body{padding:14px}.card-head{padding:15px 14px}.preview,.placeholder{height:200px}}
+  </style>
+
+  <script src="./api-config.js"></script>
+  <script src="./api-client.js"></script>
+</head>
+<body>
+  <header class="header"><h1>WAYFORWARD</h1><p>Study Centre Payment Receipt Upload</p></header>
+  <main class="page">
+    <section id="formSection" class="card">
+      <div class="card-head"><h2>Send Payment Receipt</h2><p>Select your branch, enter your seat number and bill month, then upload the receipt.</p></div>
+      <div class="body">
+        <div id="message" class="message"></div>
+        <form id="paymentForm" onsubmit="submitPayment(event)">
+          <div class="grid">
+            <div class="group"><label for="branchId">Branch <span class="required">*</span></label><select id="branchId" class="control" required><option value="">Loading branches...</option></select></div>
+            <div class="group"><label for="seatNumber">Seat Number <span class="required">*</span></label><input id="seatNumber" class="control" type="number" min="1" step="1" required placeholder="Enter seat number"></div>
+            <div class="group"><label for="paymentDate">Payment Date</label><input id="paymentDate" class="control" type="text" readonly></div>
+            <div class="group"><label for="feeMonth">Fee Month <span class="required">*</span></label><select id="feeMonth" class="control" required><option value="">Select fee month</option></select></div>
+          </div>
+
+          <div class="grid">
+            <div class="group full"><label for="receiptImage">Payment Receipt Image <span class="required">*</span></label><div class="upload"><img id="preview" class="preview" alt="Receipt preview"><div id="placeholder" class="placeholder">Receipt image preview</div><div class="upload-picker"><input id="receiptImage" type="file" accept="image/jpeg,image/png,image/webp" required onchange="previewReceipt(event)"><div class="help">Choose an image from your phone or take a clear photo. JPG, PNG or WEBP only. Maximum size: 5 MB.</div></div></div></div>
+          </div>
+          <div class="actions"><button type="button" class="button secondary" onclick="resetForm()">Clear</button><button id="submitButton" type="submit" class="button primary">Send Receipt</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="successPanel" class="card success"><div class="success-icon">✓</div><h2>Receipt Sent for Verification</h2><p id="successText"></p><div id="receiptNumber" class="number"></div><p>This is an upload reference. Payment will be marked Paid only after admin verification.</p><div class="success-actions"><button type="button" class="button secondary" onclick="openDashboard()">Back to Dashboard</button><button type="button" class="button primary" onclick="submitAnother()">Send Another Receipt</button></div></section>
+  </main>
+
+  <script>
+    let formData = null;
+    let receiptDataUrl = '';
+    let requestTimer = null;
+    let submittedMonthLabel = '';
+
+    document.addEventListener('DOMContentLoaded', initialise);
+
+    function initialise() {
+      google.script.run
+        .withSuccessHandler(loadFormData)
+        .withFailureHandler(serverFailure)
+        .getPaymentUploadFormData();
+    }
+
+    function loadFormData(response) {
+      if (!response || !response.success) return showError(response?.message || 'Unable to load the payment form.');
+      formData = response;
+      document.getElementById('paymentDate').value = response.paymentDate || '';
+      const branch = document.getElementById('branchId');
+      branch.innerHTML = '<option value="">Select a branch</option>';
+      (response.branches || []).forEach(item => {
+        const option = document.createElement('option'); option.value = item.branchId; option.textContent = `${item.branchName}, ${item.city}`; branch.appendChild(option);
+      });
+      const month = document.getElementById('feeMonth');
+      month.innerHTML = '<option value="">Select fee month</option>';
+      (response.months || []).forEach(item => {
+        const option = document.createElement('option'); option.value = item.value; option.textContent = item.label; option.selected = Boolean(item.current); month.appendChild(option);
+      });
+    }
+
+    function previewReceipt(event) {
+      hideError();
+      const file = event.target.files && event.target.files[0];
+      const preview = document.getElementById('preview'); const placeholder = document.getElementById('placeholder');
+      receiptDataUrl = '';
+      if (!file) { preview.removeAttribute('src'); preview.style.display = 'none'; placeholder.style.display = 'flex'; return; }
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { event.target.value = ''; return showError('Select a JPG, PNG or WEBP image.'); }
+      if (file.size > 5 * 1024 * 1024) { event.target.value = ''; return showError('Receipt image must not exceed 5 MB.'); }
+      const reader = new FileReader();
+      reader.onload = e => { receiptDataUrl = e.target.result; preview.src = receiptDataUrl; preview.style.display = 'block'; placeholder.style.display = 'none'; };
+      reader.onerror = () => { event.target.value = ''; receiptDataUrl = ''; showError('Unable to read this image. Please select it again.'); };
+      reader.readAsDataURL(file);
+    }
+
+    function submitPayment(event) {
+      event.preventDefault(); hideError();
+      const form = document.getElementById('paymentForm'); if (!form.checkValidity()) { form.reportValidity(); return; }
+      const file = document.getElementById('receiptImage').files[0];
+      if (!file || !receiptDataUrl) return showError('Wait for the receipt preview to appear, then upload again.');
+      const monthSelect = document.getElementById('feeMonth');
+      submittedMonthLabel = monthSelect.options[monthSelect.selectedIndex]?.textContent || monthSelect.value;
+      const payload = {
+        branchId: document.getElementById('branchId').value,
+        seatNumber: document.getElementById('seatNumber').value,
+        feeMonth: document.getElementById('feeMonth').value,
+        receiptImage: { fileName: file.name, mimeType: file.type, dataUrl: receiptDataUrl }
+      };
+      setSubmitting(true);
+      clearRequestTimer();
+      requestTimer = setTimeout(() => {
+        setSubmitting(false);
+        showError('The upload is taking longer than expected. Before trying again, check whether the receipt was already recorded.');
+      }, 60000);
+      google.script.run.withSuccessHandler(handleSubmit).withFailureHandler(serverFailure).submitPublicPaymentReceipt(payload);
+    }
+
+    function handleSubmit(response) {
+      clearRequestTimer();
+      setSubmitting(false);
+      if (!response || !response.success) return showError(response?.message || 'Unable to upload the payment receipt.');
+      document.getElementById('formSection').style.display = 'none'; document.getElementById('successPanel').style.display = 'block';
+      document.getElementById('successText').textContent = `${response.studentName}, your receipt for ${submittedMonthLabel || response.feeMonth} was sent and is awaiting admin verification.`;
+      document.getElementById('receiptNumber').textContent = response.receiptNumber; window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function setSubmitting(value) { const button = document.getElementById('submitButton'); button.disabled = value; button.textContent = value ? 'Sending...' : 'Send Receipt'; }
+    function resetForm() { clearRequestTimer(); setSubmitting(false); document.getElementById('paymentForm').reset(); receiptDataUrl = ''; submittedMonthLabel = ''; document.getElementById('preview').removeAttribute('src'); document.getElementById('preview').style.display = 'none'; document.getElementById('placeholder').style.display = 'flex'; hideError(); if (formData) loadFormData(formData); }
+    function submitAnother() { document.getElementById('successPanel').style.display = 'none'; document.getElementById('formSection').style.display = 'block'; resetForm(); }
+    function openDashboard() { window.location.href = './index.html'; }
+    function clearRequestTimer() { if (requestTimer) { clearTimeout(requestTimer); requestTimer = null; } }
+    function showError(message) { const box = document.getElementById('message'); box.className = 'message error'; box.textContent = message; window.scrollTo({top:0,behavior:'smooth'}); }
+    function hideError() { const box = document.getElementById('message'); box.className = 'message'; box.textContent = ''; }
+    function serverFailure(error) { clearRequestTimer(); setSubmitting(false); showError(error?.message || 'A server error occurred. Please try again.'); }
+  </script>
+</body>
+</html>

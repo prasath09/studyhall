@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Walk-in Application</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+    .wrap{max-width:620px;margin:32px auto;padding:16px}.card{background:#fff;border-radius:16px;box-shadow:0 10px 35px rgba(15,23,42,.1);overflow:hidden}
+    .head{padding:25px;background:#1f4e78;color:#fff}.head h1{font-size:24px;margin:0 0 7px}.head p{margin:0;opacity:.88}
+    form{padding:25px}.fee{padding:13px 15px;margin-bottom:20px;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-weight:700}
+    label{display:block;margin:0 0 7px;font-weight:700}.required{color:#b91c1c}.field{margin-bottom:18px}
+    input,select{width:100%;padding:12px 13px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:#fff}
+    small{display:block;color:#64748b;margin-top:6px}.actions button{width:100%;border:0;border-radius:9px;padding:13px;background:#1f4e78;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}.message{display:none;margin-top:16px;padding:13px;border-radius:8px;line-height:1.5}
+    @media(max-width:650px){.wrap{margin:0;padding:0}.card{border-radius:0;min-height:100vh}.head,form{padding:21px}}
+  </style>
+  <script src="./api-config.js"></script>
+  <script src="./api-client.js"></script>
+</head>
+<body>
+  <div class="wrap"><div class="card">
+    <div class="head"><h1>Daily Walk-in Application</h1><p id="organisationName">Wayforward Study Centre</p></div>
+    <form id="dailyForm" onsubmit="submitForm(event)">
+      <div id="feeBox" class="fee">Daily fee: ₹75</div>
+      <div class="field"><label for="branchId">Branch <span class="required">*</span></label><select id="branchId" required><option value="">Select branch</option></select></div>
+      <div class="field"><label for="studentName">Name <span class="required">*</span></label><input id="studentName" maxlength="100" autocomplete="name" required></div>
+      <div class="field"><label for="mobileNumber">Mobile Number <span class="required">*</span></label><input id="mobileNumber" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required></div>
+      <div class="field"><label for="aadhaarNumber">Aadhaar Number <span class="required">*</span></label><input id="aadhaarNumber" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="12-digit Aadhaar number" required></div>
+      <div class="field"><label for="aadhaarDocument">Upload Aadhaar Document <span style="font-weight:400;color:#64748b">(optional)</span></label><input id="aadhaarDocument" type="file" accept="application/pdf,image/jpeg,image/png"><small>PDF, JPG or PNG; maximum 5 MB.</small></div>
+      <div class="actions"><button id="submitButton" type="submit">Submit Daily Application</button></div>
+      <div id="message" class="message"></div>
+    </form>
+  </div></div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      google.script.run.withSuccessHandler(response => {
+        if (!response || !response.success) return showMessage(response?.message || 'Unable to load the form.', false);
+        document.getElementById('organisationName').textContent = response.organisationName || 'Wayforward Study Centre';
+        document.getElementById('feeBox').textContent = 'Daily fee: ₹' + Number(response.dailyFee || 75).toLocaleString('en-IN');
+        const select = document.getElementById('branchId');
+        (response.branches || []).forEach(branch => { const option = document.createElement('option'); option.value = branch.branchId; option.textContent = branch.branchName; select.appendChild(option); });
+      }).withFailureHandler(error => showMessage(error?.message || 'Unable to load the form.', false)).getDailyWalkInFormData();
+    });
+    function readOptionalFile(input) {
+      return new Promise((resolve, reject) => {
+        const file = input.files && input.files[0];
+        if (!file) return resolve(null);
+        if (file.size > 5 * 1024 * 1024) return reject(new Error('Aadhaar document must not exceed 5 MB.'));
+        const reader = new FileReader();
+        reader.onload = () => resolve({ dataUrl: reader.result, mimeType: file.type, fileName: file.name });
+        reader.onerror = () => reject(new Error('Unable to read the Aadhaar document.'));
+        reader.readAsDataURL(file);
+      });
+    }
+    async function submitForm(event) {
+      event.preventDefault(); const button = document.getElementById('submitButton'); button.disabled = true; button.textContent = 'Submitting...';
+      try {
+        const documentData = await readOptionalFile(document.getElementById('aadhaarDocument'));
+        google.script.run.withSuccessHandler(response => {
+          button.disabled = false; button.textContent = 'Submit Daily Application';
+          if (!response || !response.success) return showMessage(response?.message || 'Unable to submit.', false);
+          showMessage(response.message + ' Application ID: ' + response.applicationId, true);
+          document.getElementById('dailyForm').reset();
+        }).withFailureHandler(error => { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error?.message || 'Unable to submit.', false); })
+          .submitDailyWalkIn({ branchId: document.getElementById('branchId').value, studentName: document.getElementById('studentName').value, mobileNumber: document.getElementById('mobileNumber').value, aadhaarNumber: document.getElementById('aadhaarNumber').value, aadhaarDocument: documentData });
+      } catch (error) { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error.message, false); }
+    }
+    function showMessage(text, success) { const box = document.getElementById('message'); box.style.display = 'block'; box.style.background = success ? '#dcfce7' : '#fee2e2'; box.style.color = success ? '#166534' : '#991b1b'; box.textContent = text; }
+  </script>
+</body>
+</html>

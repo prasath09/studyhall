@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Application Form</title>
+  <style>
+    :root { --gold: #c79517; --ink: #111; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #eceff3;
+      color: var(--ink);
+      font-family: "Times New Roman", Times, serif;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      background: #17324d;
+      font-family: Arial, sans-serif;
+    }
+    .toolbar button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .print-btn { background: #d9a51c; color: #111; }
+    .close-btn { background: #fff; color: #17324d; }
+    .status {
+      width: 216mm;
+      margin: 18px auto 0;
+      padding: 12px;
+      border-radius: 6px;
+      background: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .document { display: none; }
+    .page {
+      position: relative;
+      width: 216mm;
+      min-height: 279mm;
+      margin: 18px auto;
+      padding: 10mm 15mm 15mm;
+      background: #fff;
+      border: 1px solid #111;
+      box-shadow: 0 3px 16px rgba(0,0,0,.14);
+      page-break-after: always;
+      font-size: 11.5pt;
+      line-height: 1.25;
+    }
+    .page:last-child { page-break-after: auto; }
+    .brand-row { position: relative; text-align: center; min-height: 36mm; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2mm;
+      font-size: 31pt;
+      font-weight: 700;
+    }
+    .brand-mark {
+      color: var(--gold);
+      font-family: Georgia, serif;
+      font-size: 39pt;
+      line-height: 1;
+    }
+    .form-title { margin: 5mm 0 0; font-size: 17pt; }
+    .photo {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 34mm;
+      height: 42mm;
+      border: 1.4px solid #111;
+      border-radius: 6mm;
+      object-fit: cover;
+      background: #fff;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      margin: 4mm 2mm 6mm;
+      font-size: 12pt;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    .details th, .details td { border: 1px solid #111; padding: 3px 7px; }
+    .details th { text-align: center; }
+    .details .serial { width: 9%; text-align: right; font-weight: 700; }
+    .details .label { width: 34%; }
+    .details .address-row td { height: 22mm; vertical-align: middle; }
+    h3 { margin: 5mm 2mm 3mm; font-size: 12pt; }
+    ol { margin: 0 0 0 7mm; padding-left: 5mm; }
+    li { padding-left: 2mm; text-align: justify; }
+    .terms { font-size: 10.2pt; line-height: 1.18; }
+    .page-two .brand { font-size: 18pt; margin-top: 0; }
+    .page-two .brand-mark { font-size: 24pt; }
+    .page-two .brand-row { min-height: 13mm; }
+    .declaration {
+      margin-top: 4mm;
+      font-size: 10.4pt;
+      line-height: 1.25;
+      text-align: justify;
+    }
+    .declaration ol { margin-top: 2mm; }
+    .signature { margin-top: 8mm; line-height: 2; }
+    .footer {
+      position: absolute;
+      left: 15mm;
+      right: 15mm;
+      bottom: 6mm;
+      padding-top: 3mm;
+      border-top: 1px solid #111;
+      font-size: 9.5pt;
+      font-weight: 700;
+      text-align: center;
+    }
+    .value { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @page { size: Letter portrait; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar, .status { display: none !important; }
+      .document { display: block !important; }
+      .page {
+        width: 216mm;
+        height: 279mm;
+        min-height: 279mm;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+
+  <script src="./api-config.js"></script>
+  <script src="./api-client.js"></script>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="print-btn" type="button" onclick="window.print()">Print Application Form</button>
+    <button class="close-btn" type="button" onclick="window.close()">Close</button>
+  </div>
+  <div id="status" class="status">Loading student application...</div>
+
+  <main id="document" class="document">
+    <section class="page">
+      <div class="brand-row">
+        <div class="brand"><span class="brand-mark">▱</span><span>WayForward</span></div>
+        <h1 class="form-title">STUDENT APPLICATION FORM</h1>
+        <img id="studentPhoto" class="photo" alt="Student photo">
+      </div>
+
+      <div class="meta">
+        <span>Student Number: <strong id="studentNumber"></strong></span>
+        <span>Date: <strong id="applicationDate"></strong></span>
+      </div>
+
+      <table class="details">
+        <thead><tr><th>Sl.No</th><th>Particulars</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="serial">1.</td><td class="label"><strong>Name</strong></td><td id="studentName" class="value"></td></tr>
+          <tr><td class="serial">2.</td><td class="label">Father's Name</td><td id="fatherName" class="value"></td></tr>
+          <tr class="address-row"><td class="serial">3.</td><td class="label">Address</td><td id="address" class="value"></td></tr>
+          <tr><td class="serial">4.</td><td class="label">Gender</td><td id="gender" class="value"></td></tr>
+          <tr><td class="serial">5.</td><td class="label">Contact Number</td><td id="mobileNumber" class="value"></td></tr>
+          <tr><td class="serial">6.</td><td class="label">Emergency Contact Number</td><td id="emergencyContact" class="value"></td></tr>
+          <tr><td class="serial">7.</td><td class="label">Mail ID</td><td id="emailId" class="value"></td></tr>
+          <tr><td class="serial">8.</td><td class="label">AADHAAR Number</td><td id="aadhaarNumber" class="value"></td></tr>
+          <tr><td class="serial">9.</td><td class="label">Qualification</td><td id="qualification" class="value"></td></tr>
+          <tr><td class="serial">10.</td><td class="label">Course Pursuing</td><td id="courseExam" class="value"></td></tr>
+          <tr><td class="serial">11.</td><td class="label">How did you find about us?</td><td id="referralSource" class="value"></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Terms and Conditions</h3>
+      <ol class="terms">
+        <li>Students should follow the rules and regulations of “Way Forward”.</li>
+        <li>Every subscribed student shall be called an “Authorized User”. Only users registered with Way Forward by paying the prescribed fees are authorized. User rights are not transferable; sharing of cubicles and unauthorized entry are not permitted.</li>
+        <li>Fees once paid are not returnable, refundable or transferable under any circumstances.</li>
+        <li>Subscription fees may be paid monthly or quarterly and remain valid only for the prescribed period. In case of non-payment, the cubicle shall automatically be vacated.</li>
+        <li>A student who damages Centre property is responsible for the full repair or replacement cost.</li>
+        <li>Students may bring their own laptops, notebooks, mobiles, calculators and similar devices.</li>
+        <li>AC is an additional service and temperature scheduling is handled by the administration.</li>
+        <li>The Centre provides a self-service drinking-water facility.</li>
+        <li>Students are responsible for their belongings. Management is not liable for loss of valuables or other items.</li>
+        <li>If a student is expelled or leaves before month-end, the remaining fee is forfeited and will not be refunded.</li>
+        <li>Way Forward Study Centre may amend its rules and regulations whenever necessary.</li>
+        <li>Management reserves the right to grant or refuse admission.</li>
+        <li>Monthly fees must be paid by the 5th. Students planning to vacate must notify staff by the 20th of the preceding month; otherwise the succeeding month's full fee is payable.</li>
+        <li>Management may terminate an Authorized User who violates the rules and regulations. No refund will be issued upon such termination.</li>
+      </ol>
+      <div class="footer" data-address></div>
+    </section>
+
+    <section class="page page-two">
+      <div class="brand-row"><div class="brand"><span class="brand-mark">▱</span><span>WayForward</span></div></div>
+      <ol class="terms" start="15">
+        <li>Advance collected at joining will be refunded, subject to wear and tear of cubicles and chairs, within seven days from the student's last day. Advance cannot be adjusted against monthly cubicle fees.</li>
+      </ol>
+
+      <h3>Rules and Regulations</h3>
+      <ol class="terms">
+        <li>Speaking on mobile phones is strictly prohibited inside the study hall, including answering calls.</li>
+        <li>Talking or murmuring to fellow members is not allowed inside the study hall.</li>
+        <li>Food, snacks, gum, mouth fresheners, cold drinks and similar items are strictly prohibited inside the study hall.</li>
+      </ol>
+
+      <div class="declaration">
+        <strong>SELF DECLARATION BY THE STUDENT:</strong>
+        I, <span id="declarationName"></span>, s/o or d/o <span id="declarationFather"></span>, having been admitted to Way Forward, have received and understood the UGC Regulations on Curbing the Menace of Ragging, 2009 (“Regulations”).
+        <ol type="a">
+          <li>I have read clause 3 and understand what constitutes ragging.</li>
+          <li>I have read clauses 7 and 9.1 and understand the penal and administrative action applicable if I am guilty of, abet, or conspire to promote ragging.</li>
+          <li>I undertake not to indulge in, participate in, abet or promote any act constituting ragging under clause 3.</li>
+          <li>If found guilty of ragging, I accept punishment under clause 9.1 without prejudice to other action under applicable law.</li>
+          <li>I declare that I have not been expelled or debarred from any institution for ragging. If this declaration is untrue, I understand that my admission may be cancelled. Detailed clauses are available from management on request.</li>
+        </ol>
+      </div>
+
+      <p class="declaration">Way Forward is committed to a safe environment for all Authorized Users, free from discrimination and harassment, including sexual harassment. A zero-tolerance policy applies. Allegations will be promptly investigated, complaints will be treated seriously, respectfully and confidentially, and no complainant will be victimized. A person found responsible may face disciplinary action, termination of Authorized User status and applicable legal action.</p>
+
+      <div class="declaration">
+        <strong>Self Declaration</strong>
+        <p>I declare that I have read and understood the above terms, rules and declarations and promise to abide by them.</p>
+      </div>
+
+      <div class="signature">
+        Signature: _______________________________<br>
+        Student Name: <strong id="signatureName"></strong>
+      </div>
+      <div class="footer" data-address></div>
+    </section>
+  </main>
+
+  <script>
+    const MEMBER_ID = new URLSearchParams(window.location.search).get('memberId') || '';
+
+    function text(id, value) {
+      document.getElementById(id).textContent = value || '';
+    }
+
+    function showApplication(result) {
+      if (!result || !result.success) {
+        document.getElementById('status').textContent =
+          (result && result.message) || 'Unable to load the application.';
+        return;
+      }
+
+      const app = result.application;
+      [
+        'studentNumber', 'applicationDate', 'studentName', 'fatherName',
+        'address', 'gender', 'mobileNumber', 'emergencyContact', 'emailId',
+        'aadhaarNumber', 'qualification', 'courseExam', 'referralSource'
+      ].forEach(key => text(key, app[key]));
+
+      text('declarationName', app.studentName);
+      text('declarationFather', app.fatherName);
+      text('signatureName', app.studentName);
+
+      const address = app.branchAddress || app.branchName || '';
+      document.querySelectorAll('[data-address]').forEach(element => {
+        element.textContent = address;
+      });
+
+      const photo = document.getElementById('studentPhoto');
+      if (app.photoDataUrl) {
+        photo.src = app.photoDataUrl;
+      } else {
+        photo.removeAttribute('src');
+      }
+
+      document.getElementById('status').style.display = 'none';
+      document.getElementById('document').style.display = 'block';
+    }
+
+    function showError(error) {
+      document.getElementById('status').textContent =
+        error && error.message ? error.message : String(error || 'Unable to load the application.');
+    }
+
+    if (!MEMBER_ID) {
+      showError('Member ID is missing.');
+    } else {
+      google.script.run
+        .withSuccessHandler(showApplication)
+        .withFailureHandler(showError)
+        .getStudentApplicationDetails(MEMBER_ID);
+    }
+  </script>
+</body>
+</html>
