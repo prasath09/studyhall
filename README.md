@@ -11,4 +11,4 @@ Upload these files to the root of the GitHub Pages repository:
 
 Before publishing, set the actual GoDaddy API URL in `api-config.js`. The Node API must allow the GitHub Pages origin in `FRONTEND_ORIGINS`.
 
-The public registration, daily walk-in, payment receipt and application-form APIs match the current Node server foundation. The admin page still contains Apps Script operations that have not yet been ported to Node/MySQL. Those admin sections will report `METHOD_NOT_MIGRATED` until their server endpoints are completed. Do not use this as the live admin replacement yet.
+The public registration, daily walk-in, payment receipt and application-form APIs use the Node server. The admin page also supports staff-entered pending registrations and the registration review, seat validation, approval and rejection flow. Remaining admin sections still contain Apps Script operations that have not been ported to Node/MySQL and will report `METHOD_NOT_MIGRATED` until implemented.

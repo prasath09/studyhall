@@ -1254,14 +1254,10 @@
       </p>
     </div>
 
-    <button
-      type="button"
-      class="refresh-button"
-      style="background:#1f4e78;"
-      onclick="loadPendingRegistrations()"
-    >
-      Refresh Registrations
-    </button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="refresh-button" style="background:#16804a;" onclick="openManualRegistrationModal()">+ Add Manual Registration</button>
+      <button type="button" class="refresh-button" style="background:#1f4e78;" onclick="loadPendingRegistrations()">Refresh Registrations</button>
+    </div>
   </div>
 
   <div
@@ -2386,6 +2382,7 @@
 
   <script>
     let currentBranchId = '';
+    let currentBranchInfo = null;
     let currentAdminView = 'dashboard';
     let paymentReceiptPublicUrl = new URL('./payment-upload.html', window.location.href).href;
 
@@ -2650,6 +2647,7 @@
       }
 
       const branch = response.branch;
+      currentBranchInfo = branch;
       const summary = response.summary;
 
       document.getElementById(
@@ -3001,6 +2999,7 @@ function renderPendingRegistrations() {
 
     row.style.borderTop = '1px solid #e5e7eb';
 
+    const staffEntry = String(registration.adminRemarks || '').startsWith('[STAFF ENTRY]');
     row.innerHTML = `
       <td style="padding:12px;">
         ${escapeHtml(registration.applicationId)}
@@ -3025,7 +3024,7 @@ function renderPendingRegistrations() {
       </td>
 
       <td style="padding:12px;">
-        ${escapeHtml(registration.status)}
+        ${escapeHtml(registration.status)}${staffEntry ? ' <span style="margin-left:6px;padding:3px 7px;border-radius:10px;background:#ede9fe;color:#6d28d9;font-size:11px;font-weight:700;">STAFF</span>' : ' <span style="margin-left:6px;padding:3px 7px;border-radius:10px;background:#e0f2fe;color:#075985;font-size:11px;font-weight:700;">PUBLIC</span>'}
       </td>
 
       <td style="padding:12px;text-align:center;">
@@ -3051,6 +3050,59 @@ function renderPendingRegistrations() {
 
     tableBody.appendChild(row);
   });
+}
+
+function openManualRegistrationModal() {
+  if (!currentBranchId) { showError('Select a branch first.'); return; }
+  document.getElementById('registrationModalTitle').textContent = 'Add Manual Registration';
+  document.getElementById('registrationModalBody').innerHTML = `
+    <p style="margin:0 0 14px;color:#64748b;">Enter the student details. This creates a pending application; seat allocation and payment receipt happen through the normal review process.</p>
+    <form id="manualRegistrationForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <label>Student name *<input class="form-control" name="studentName" required maxlength="100"></label>
+      <label>Father / guardian name *<input class="form-control" name="guardianName" required maxlength="100"></label>
+      <label>Mobile number *<input class="form-control" name="mobileNumber" inputmode="numeric" required maxlength="10"></label>
+      <label>Alternate mobile<input class="form-control" name="alternateMobile" inputmode="numeric" maxlength="10"></label>
+      <label>Gender<select class="form-control" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Transgender</option></select></label>
+      <label>Email<input class="form-control" name="emailId" type="email" maxlength="254"></label>
+      <label>Course / exam *<input class="form-control" name="courseExam" required maxlength="150"></label>
+      <label>Preferred joining date *<input class="form-control" name="preferredJoiningDate" type="date" required value="${getTodayInputValue()}"></label>
+      <label>Emergency contact<input class="form-control" name="emergencyContact" inputmode="numeric" maxlength="10"></label>
+      <label>Aadhaar number<input class="form-control" name="aadhaarNumber" inputmode="numeric" maxlength="12"></label>
+      <label>Qualification<input class="form-control" name="qualification" maxlength="250"></label>
+      <label>Referral source<input class="form-control" name="referralSource" maxlength="200"></label>
+      <label>Monthly fee (₹) *<input class="form-control" name="monthlyFee" type="number" min="0" step="0.01" required value="${Number(currentBranchInfo?.monthlyFee || 1800)}"></label>
+      <label>Refundable deposit (₹) *<input class="form-control" name="depositAmount" type="number" min="0" step="0.01" required value="${Number(currentBranchInfo?.refundableDeposit || 1000)}"></label>
+      <label style="grid-column:1/-1;">Address<textarea class="form-control" name="address" rows="2" maxlength="1000"></textarea></label>
+      <label style="grid-column:1/-1;">Staff remarks<textarea class="form-control" name="adminRemarks" rows="2" maxlength="1200"></textarea></label>
+    </form>
+    <div id="manualRegistrationError" style="display:none;margin-top:12px;padding:10px;border-radius:7px;background:#fee2e2;color:#b91c1c;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+      <button type="button" class="refresh-button" style="background:#64748b;" onclick="closeRegistrationModal()">Cancel</button>
+      <button id="saveManualRegistrationButton" type="button" class="refresh-button" style="background:#16804a;" onclick="saveManualRegistration()">Save as Pending</button>
+    </div>`;
+  document.getElementById('registrationModal').classList.add('active');
+}
+
+function saveManualRegistration() {
+  const form = document.getElementById('manualRegistrationForm');
+  if (!form.reportValidity()) return;
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.branchId = currentBranchId;
+  const button = document.getElementById('saveManualRegistrationButton');
+  button.disabled = true; button.textContent = 'Saving...';
+  google.script.run.withSuccessHandler(response => {
+    button.disabled = false; button.textContent = 'Save as Pending';
+    if (!response || !response.success) {
+      const box = document.getElementById('manualRegistrationError');
+      box.textContent = response?.message || 'Unable to save registration.'; box.style.display = 'block'; return;
+    }
+    alert(`Manual registration created.\nApplication ID: ${response.applicationId}`);
+    closeRegistrationModal(); loadPendingRegistrations(); loadDashboard();
+  }).withFailureHandler(error => {
+    button.disabled = false; button.textContent = 'Save as Pending';
+    const box = document.getElementById('manualRegistrationError');
+    box.textContent = error?.message || 'Unable to save registration.'; box.style.display = 'block';
+  }).createManualRegistration(data);
 }
 
 
@@ -3406,7 +3458,7 @@ function openRegistrationModal(applicationId) {
           class="form-control"
           style="min-height:80px;"
           placeholder="Optional remarks"
-        ></textarea>
+        >${escapeHtml(String(registration.adminRemarks || '').replace(/^\[STAFF ENTRY\]\s*/, ''))}</textarea>
       </div>
     </div>
 
