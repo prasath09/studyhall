@@ -1007,10 +1007,10 @@
     <section class="section" style="margin-bottom:22px;">
       <div class="section-header">
         <div>
-          <h2>Automated Fee Reminders</h2>
+          <h2>Fee Reminder Queue</h2>
           <p>
             Daily reminder queue for expiring and overdue subscriptions.
-            WhatsApp delivery can be connected later.
+            Open a prefilled WhatsApp message, then record whether it was sent.
           </p>
         </div>
         <div class="responsive-actions">
@@ -7157,11 +7157,10 @@ function renderRenewalIntents() {
           ${escapeHtml(item.interestStatus)}
         </span>
       </td>
-      <td style="padding:11px;">${item.interestStatus === 'Renewed' ? 'Paid' : (item.interestStatus === 'Interested to Renew' ? 'Pending' : '—')}</td>
-      <td style="padding:11px;text-align:center;">
-        <button type="button" onclick="openRenewalIntentModal('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 12px;background:#7c3aed;color:white;font-weight:700;cursor:pointer;">
-          Update Interest
-        </button>
+      <td style="padding:11px;">${escapeHtml(item.paymentStatus || 'Pending')}</td>
+      <td style="padding:11px;text-align:center;white-space:nowrap;">
+        <button type="button" onclick="openRenewalIntentWhatsApp('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#15803d;color:white;font-weight:700;cursor:pointer;margin:2px;">WhatsApp</button>
+        <button type="button" onclick="openRenewalIntentModal('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#7c3aed;color:white;font-weight:700;cursor:pointer;margin:2px;">Update</button>
       </td>
     </tr>
   `).join('');
@@ -7176,6 +7175,16 @@ function getRenewalIntentStatusStyle_(status) {
     'Renewed': 'background:#dcfce7;color:#166534;'
   };
   return styles[status] || styles['Response Pending'];
+}
+
+function openRenewalIntentWhatsApp(requestId) {
+  const item = renewalIntentList.find(row => row.requestId === requestId);
+  if (!item) return;
+  let phone = String(item.mobileNumber || '').replace(/\D/g, '');
+  if (phone.length === 10) phone = `91${phone}`;
+  if (phone.length < 10) return showError('This member does not have a valid mobile number.');
+  const text = `Hello ${item.studentName}, your Wayforward Study Centre membership is due for renewal for ${item.renewalMonthLabel}. The monthly fee is ${formatCurrency(item.monthlyFee)}. Please reply YES if you wish to renew or NO if you do not wish to continue.`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 function openRenewalIntentModal(requestId) {
@@ -7744,7 +7753,7 @@ function generateFeeReminders() {
       loadFeeReminders();
     })
     .withFailureHandler(handleServerFailure)
-    .generateFeeReminderQueue();
+    .generateFeeReminderQueue(currentBranchId);
 }
 
 function loadFeeReminders() {
@@ -7777,7 +7786,9 @@ function loadFeeReminders() {
             <td style="padding:10px;">${escapeHtml(item.reminderType)}</td>
             <td style="padding:10px;">${escapeHtml(item.deliveryStatus)}</td>
             <td style="padding:10px;text-align:center;">
-              <button type="button" class="refresh-button" style="background:#0f766e;"
+              <button type="button" class="refresh-button" style="background:#15803d;margin:2px;"
+                onclick="openFeeReminderWhatsApp('${escapeHtml(item.reminderId)}')">WhatsApp</button>
+              <button type="button" class="refresh-button" style="background:#475569;margin:2px;"
                 onclick="updateReminderById('${escapeHtml(item.reminderId)}')">Update</button>
             </td>
           </tr>`).join('')
@@ -7793,6 +7804,24 @@ function loadFeeReminders() {
 function updateReminderById(reminderId) {
   const item = feeReminderItems[reminderId];
   if (item) updateReminder(item);
+}
+
+function openFeeReminderWhatsApp(reminderId) {
+  const item = feeReminderItems[reminderId];
+  if (!item) return;
+  let phone = String(item.mobileNumber || '').replace(/\D/g, '');
+  if (phone.length === 10) phone = `91${phone}`;
+  if (phone.length < 10) return showError('This member does not have a valid mobile number.');
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(item.message || '')}`, '_blank', 'noopener');
+  if (window.confirm('After sending the message in WhatsApp, mark this reminder as Sent Manually?')) {
+    google.script.run
+      .withSuccessHandler(response => {
+        if (!response || !response.success) return showError(response?.message || 'Unable to update reminder status.');
+        loadFeeReminders();
+      })
+      .withFailureHandler(handleServerFailure)
+      .updateFeeReminderStatus({ reminderId: item.reminderId, deliveryStatus: 'Sent Manually', response: item.response || '', remarks: item.remarks || 'Opened WhatsApp and marked sent by staff.' });
+  }
 }
 
 function updateReminder(item) {
