@@ -1073,8 +1073,8 @@
         <div>
           <h2>Data Backup & Restore</h2>
           <p>
-            Create complete spreadsheet backups and restore a selected version.
-            Restore automatically creates a safety backup first.
+            Back up all MySQL tables and uploaded files to private server storage.
+            Restore creates a safety backup first and requires the restore key.
           </p>
         </div>
         <div class="responsive-actions">
@@ -1097,7 +1097,7 @@
               <th style="padding:10px;text-align:left;">Backup Date</th>
               <th style="padding:10px;text-align:left;">Backup Name</th>
               <th style="padding:10px;text-align:left;">Type</th>
-              <th style="padding:10px;text-align:center;">Sheets</th>
+              <th style="padding:10px;text-align:center;">Tables</th>
               <th style="padding:10px;text-align:left;">Status</th>
               <th style="padding:10px;text-align:center;">Action</th>
             </tr></thead>
@@ -1666,6 +1666,9 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="refresh-button" style="background:#0f766e;" onclick="loadReports()">Refresh</button>
       <button type="button" class="refresh-button" style="background:#15803d;" onclick="exportReportExcel()">Excel</button>
+      <button type="button" class="refresh-button" style="background:#2563eb;" onclick="exportAccountingLedger()">Accounting Ledger CSV</button>
+      <button type="button" class="refresh-button" style="background:#7c3aed;" onclick="exportTallyXml()">TallyPrime XML</button>
+      <button type="button" class="refresh-button" style="background:#0f766e;" onclick="exportTallyCsv()">Tally CSV Worksheet</button>
       <button type="button" class="refresh-button" style="background:#475569;" onclick="printReports()">Print / PDF</button>
     </div>
   </div>
@@ -7739,6 +7742,144 @@ function exportReportExcel() {
   link.remove();
 }
 
+function buildAccountingVouchers() {
+  if (!latestReportData) throw new Error('Generate the report before exporting.');
+  const vouchers = [];
+  const modeLedger = (mode, outgoing = false) => {
+    const value = String(mode || '').trim().toLowerCase();
+    if (!value) return outgoing ? 'Unspecified Payment Account' : 'Unspecified Collection Account';
+    if (value === 'cash') return 'Cash';
+    if (value === 'upi') return 'UPI Clearing';
+    if (value === 'bank transfer' || value === 'bank' || value === 'neft' || value === 'imps') return 'Bank';
+    if (value === 'card' || value === 'debit card' || value === 'credit card') return 'Card Clearing';
+    return outgoing ? 'Other Payment Clearing' : 'Other Collection Clearing';
+  };
+  const amount = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  const addVoucher = (record, cfg) => {
+    const legs = (cfg.legs || []).filter(line => amount(line.amount) > 0)
+      .map(line => ({ ledger: String(line.ledger || '').trim(), side: line.side, amount: amount(line.amount) }))
+      .filter(line => line.ledger && ['Dr','Cr'].includes(line.side));
+    if (!legs.length) return;
+    const debit = amount(legs.filter(x => x.side === 'Dr').reduce((s, x) => s + x.amount, 0));
+    const credit = amount(legs.filter(x => x.side === 'Cr').reduce((s, x) => s + x.amount, 0));
+    if (!debit || Math.abs(debit - credit) > 0.01) return;
+    const rawNumber = String(cfg.number || '').trim();
+    const voucherNumber = `${cfg.prefix}-${rawNumber || String(vouchers.length + 1)}`.replace(/[^A-Za-z0-9._/-]/g, '-').slice(0, 40);
+    const branch = cfg.branch || record.branchName || '';
+    const detail = [cfg.narration, branch && `Branch: ${branch}`, cfg.reference && `Ref: ${cfg.reference}`].filter(Boolean).join(' | ');
+    vouchers.push({ date: cfg.date || record.date || '', voucherType: cfg.voucherType, voucherNumber,
+      branch, reference: cfg.reference || '', paymentMode: cfg.paymentMode || '', narration: detail,
+      sourceId: cfg.sourceId || rawNumber, legs });
+  };
+
+  // Payment rows contain deposits for display. Deposit movements are posted only from the deposit ledger below.
+  (latestReportData.collections || []).forEach(row => {
+    if (String(row.paymentType || '').toLowerCase().includes('daily walk-in')) return;
+    const income = amount(row.incomeAmount);
+    if (income <= 0) return;
+    const parts = [];
+    if (amount(row.subscriptionIncome) > 0) parts.push({ ledger: 'Subscription Fee Income', side: 'Cr', amount: row.subscriptionIncome });
+    if (amount(row.otherIncome) > 0) parts.push({ ledger: 'Other Student Income', side: 'Cr', amount: row.otherIncome });
+    if (!parts.length) parts.push({ ledger: 'Student Income', side: 'Cr', amount: income });
+    addVoucher(row, { prefix: 'WF-R', number: row.receiptNumber, sourceId: row.receiptNumber,
+      voucherType: 'Receipt', date: row.date, branch: row.branchName, reference: row.receiptNumber,
+      paymentMode: row.paymentMode, narration: `${row.paymentType || 'Student receipt'} - ${row.studentName || ''} ${row.memberId ? `(${row.memberId})` : ''}`,
+      legs: [{ ledger: modeLedger(row.paymentMode), side: 'Dr', amount: income }, ...parts] });
+  });
+
+  (latestReportData.collections || []).filter(row => String(row.paymentType || '').toLowerCase().includes('daily walk-in')).forEach(row => {
+    const fee = amount(row.dailyIncome || row.incomeAmount);
+    if (fee <= 0) return;
+    addVoucher(row, { prefix: 'WF-DW', number: row.receiptNumber, sourceId: row.receiptNumber,
+      voucherType: 'Receipt', date: row.date, branch: row.branchName, reference: row.receiptNumber,
+      paymentMode: '', narration: `Daily walk-in fee - ${row.studentName || ''}`,
+      legs: [{ ledger: 'Unspecified Collection Account', side: 'Dr', amount: fee }, { ledger: 'Daily Walk-in Fee Income', side: 'Cr', amount: fee }] });
+  });
+
+  (latestReportData.depositTransactions || []).forEach(row => {
+    const value = amount(row.amount);
+    if (value <= 0) return;
+    const kind = String(row.transactionType || '').toLowerCase();
+    const receipt = kind.includes('receive') || kind.includes('collect');
+    const refund = kind.includes('refund') || kind.includes('return');
+    const forfeiture = kind.includes('forfeit');
+    const voucherType = receipt ? 'Receipt' : refund ? 'Payment' : 'Journal';
+    const legs = receipt
+      ? [{ ledger: modeLedger(row.paymentMode), side: 'Dr', amount: value }, { ledger: 'Student Security Deposits', side: 'Cr', amount: value }]
+      : refund
+        ? [{ ledger: 'Student Security Deposits', side: 'Dr', amount: value }, { ledger: modeLedger(row.paymentMode, true), side: 'Cr', amount: value }]
+        : [{ ledger: 'Student Security Deposits', side: 'Dr', amount: value }, { ledger: forfeiture ? 'Deposit Forfeiture Income' : 'Deposit Adjustment Clearing', side: 'Cr', amount: value }];
+    addVoucher(row, { prefix: receipt ? 'WF-DEP-R' : refund ? 'WF-DEP-P' : 'WF-DEP-J', number: row.voucherNumber,
+      sourceId: row.voucherNumber, voucherType, date: row.date, branch: row.branchName, reference: row.referenceNumber,
+      paymentMode: row.paymentMode, narration: `${row.transactionType} - ${row.studentName || ''} ${row.memberId ? `(${row.memberId})` : ''}${row.remarks ? ` - ${row.remarks}` : ''}`, legs });
+  });
+
+  (latestReportData.expenses || []).forEach(row => {
+    const value = amount(row.amount);
+    if (value <= 0) return;
+    addVoucher(row, { prefix: 'WF-EXP', number: row.expenseId, sourceId: row.expenseId,
+      voucherType: 'Payment', date: row.date, branch: row.branchName, reference: row.referenceNumber,
+      paymentMode: row.paymentMode, narration: `${row.category || 'Expense'} - ${row.description || ''}`,
+      legs: [{ ledger: row.category || 'Uncategorised Expense', side: 'Dr', amount: value }, { ledger: modeLedger(row.paymentMode, true), side: 'Cr', amount: value }] });
+  });
+  return vouchers;
+}
+
+function downloadAccountingFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob); link.download = filename;
+  document.body.appendChild(link); link.click(); URL.revokeObjectURL(link.href); link.remove();
+}
+
+function accountingExportBaseName() {
+  return `Studyhall_Accounting_${document.getElementById('reportFromDate').value}_${document.getElementById('reportToDate').value}`;
+}
+
+function exportAccountingLedger() {
+  let vouchers;
+  try { vouchers = buildAccountingVouchers(); } catch (error) { return window.alert(error.message); }
+  const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Date','Voucher Type','Voucher Number','Branch','Ledger Name','Dr Amount','Cr Amount','Narration','Reference','Payment Mode','Source ID']];
+  vouchers.forEach(voucher => voucher.legs.forEach(leg => rows.push([
+    voucher.date, voucher.voucherType, voucher.voucherNumber, voucher.branch, leg.ledger,
+    leg.side === 'Dr' ? leg.amount.toFixed(2) : '', leg.side === 'Cr' ? leg.amount.toFixed(2) : '',
+    voucher.narration, voucher.reference, voucher.paymentMode || 'Not recorded', voucher.sourceId
+  ])));
+  downloadAccountingFile(`${accountingExportBaseName()}_Double_Entry_Ledger.csv`, '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n'), 'text/csv;charset=utf-8;');
+}
+
+function exportTallyCsv() {
+  let vouchers;
+  try { vouchers = buildAccountingVouchers(); } catch (error) { return window.alert(error.message); }
+  const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Date (YYYY-MM-DD)','Voucher Type','Voucher Number','Ledger Name','Dr/Cr','Amount','Narration','Reference','Branch','Payment Mode']];
+  vouchers.forEach(voucher => voucher.legs.forEach(leg => rows.push([
+    voucher.date, voucher.voucherType, voucher.voucherNumber, leg.ledger, leg.side, leg.amount.toFixed(2),
+    voucher.narration, voucher.reference, voucher.branch, voucher.paymentMode || 'Not recorded'
+  ])));
+  downloadAccountingFile(`${accountingExportBaseName()}_Tally_Import_Worksheet.csv`, '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n'), 'text/csv;charset=utf-8;');
+}
+
+function tallyXmlEscape(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+function exportTallyXml() {
+  let vouchers;
+  try { vouchers = buildAccountingVouchers(); } catch (error) { return window.alert(error.message); }
+  const voucherXml = vouchers.map(voucher => {
+    const dateText = String(voucher.date || '').trim();
+    const localDate = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateText);
+    const date = localDate ? `${localDate[3]}${localDate[2]}${localDate[1]}` : dateText.replace(/[^0-9]/g, '');
+    if (date.length !== 8) return '';
+    const ledgerXml = voucher.legs.map(leg => `      <LEDGERENTRIES.LIST>\n        <LEDGERNAME>${tallyXmlEscape(leg.ledger)}</LEDGERNAME>\n        <ISDEEMEDPOSITIVE>${leg.side === 'Dr' ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>\n        <ISLASTDEEMEDPOSITIVE>${leg.side === 'Dr' ? 'Yes' : 'No'}</ISLASTDEEMEDPOSITIVE>\n        <AMOUNT>${(leg.side === 'Dr' ? -leg.amount : leg.amount).toFixed(2)}</AMOUNT>\n      </LEDGERENTRIES.LIST>`).join('\n');
+    return `    <TALLYMESSAGE xmlns:UDF="TallyUDF">\n      <VOUCHER VCHTYPE="${tallyXmlEscape(voucher.voucherType)}" ACTION="Create" OBJVIEW="Accounting Voucher View">\n        <DATE>${date}</DATE>\n        <VOUCHERTYPENAME>${tallyXmlEscape(voucher.voucherType)}</VOUCHERTYPENAME>\n        <VOUCHERNUMBER>${tallyXmlEscape(voucher.voucherNumber)}</VOUCHERNUMBER>\n        <PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>\n        <ISINVOICE>No</ISINVOICE>\n        <NARRATION>${tallyXmlEscape(voucher.narration)}</NARRATION>\n${ledgerXml}\n      </VOUCHER>\n    </TALLYMESSAGE>`;
+  }).filter(Boolean).join('\n');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<ENVELOPE>\n  <HEADER>\n    <VERSION>1</VERSION>\n    <TALLYREQUEST>Import</TALLYREQUEST>\n    <TYPE>Data</TYPE>\n    <ID>Vouchers</ID>\n  </HEADER>\n  <BODY>\n    <DESC></DESC>\n    <DATA>\n${voucherXml}\n    </DATA>\n  </BODY>\n</ENVELOPE>`;
+  downloadAccountingFile(`${accountingExportBaseName()}_TallyPrime_Vouchers.xml`, xml, 'application/xml;charset=utf-8;');
+}
+
 function printReports() {
   if (!latestReportData) return window.alert('Generate the report before printing.');
   const reportWindow = window.open('', '_blank');
@@ -7932,6 +8073,8 @@ function restoreBackup(backupId) {
     window.alert('Restore cancelled. The confirmation text did not match.');
     return;
   }
+  const restoreKey = window.prompt('Enter the BACKUP_RESTORE_KEY configured in the Node server settings:');
+  if (restoreKey === null || !restoreKey.trim()) return;
   const message = document.getElementById('backupMessage');
   message.style.display = 'block';
   message.style.background = '#fef3c7';
@@ -7950,13 +8093,14 @@ function restoreBackup(backupId) {
       message.textContent = response.message;
       loadBackupHistory();
       loadDashboard();
+      window.setTimeout(() => window.location.reload(), 1200);
     })
     .withFailureHandler(error => {
       message.style.background = '#fee2e2';
       message.style.color = '#b91c1c';
       message.textContent = error?.message || 'A server error occurred.';
     })
-    .restoreDataBackup(backupId, confirmation);
+    .restoreDataBackup(backupId, confirmation, restoreKey.trim());
 }
 
 let paymentModuleMembers = [];
