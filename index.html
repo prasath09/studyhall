@@ -1189,9 +1189,12 @@
       <select id="paymentCriteriaFilter" class="form-control" onchange="loadPaymentModule()">
         <option value="All">All Payments</option>
         <option value="Paid">Paid</option>
+        <option value="Partial">Partial</option>
+        <option value="Overdue">Overdue</option>
         <option value="Not Paid">Not Paid</option>
       </select>
     </div>
+    <div id="paymentModuleSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;"></div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;min-width:1000px;">
         <thead><tr style="background:#f8fafc;">
@@ -1199,13 +1202,15 @@
           <th style="padding:12px;text-align:left;">Member ID</th>
           <th style="padding:12px;text-align:left;">Student Name</th>
           <th style="padding:12px;text-align:left;">Bill Month</th>
-          <th style="padding:12px;text-align:right;">Monthly Fee</th>
+          <th style="padding:12px;text-align:right;">Fee Due</th>
+          <th style="padding:12px;text-align:right;">Collected</th>
+          <th style="padding:12px;text-align:right;">Balance</th>
           <th style="padding:12px;text-align:center;">Status</th>
           <th style="padding:12px;text-align:left;">Payment Date</th>
           <th style="padding:12px;text-align:left;">Receipt Number</th>
           <th style="padding:12px;text-align:center;">Action</th>
         </tr></thead>
-        <tbody id="paymentModuleTableBody"><tr><td colspan="9" style="padding:30px;text-align:center;color:#6b7280;">Select a branch to view monthly payments.</td></tr></tbody>
+        <tbody id="paymentModuleTableBody"><tr><td colspan="11" style="padding:30px;text-align:center;color:#6b7280;">Select a branch to view monthly payments.</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -3267,7 +3272,7 @@ function openRegistrationModal(applicationId) {
 
     <div style="
       display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-columns:repeat(4,minmax(0,1fr));
       gap:10px;
       margin-bottom:20px;
     ">
@@ -4680,7 +4685,8 @@ function openRenewalModal() {
     .withSuccessHandler(renderRenewalModal)
     .withFailureHandler(handleServerFailure)
     .getMemberRenewalData(
-      selectedRenewalMember.memberId
+      selectedRenewalMember.memberId,
+      selectedRenewalMember.selectedBillMonthKey || getTodayInputValue().slice(0, 7)
     );
 }
 
@@ -4701,7 +4707,7 @@ function renderRenewalModal(response) {
   document.getElementById(
     'renewalModalTitle'
   ).textContent =
-    `Renew Membership – ${member.studentName}`;
+    `Monthly Fee Collection – ${member.studentName}`;
 
   const today = getTodayInputValue();
 
@@ -4746,21 +4752,14 @@ function renderRenewalModal(response) {
       gap:15px;
     ">
       <div>
-        <label style="
-          display:block;
-          font-weight:700;
-          margin-bottom:7px;
-        ">
-          Number of Months *
-        </label>
+        <label style="display:block;font-weight:700;margin-bottom:7px;">Bill Month *</label>
+        <input id="renewalBillMonth" type="month" class="form-control" value="${escapeHtml(member.billMonth)}" onchange="loadRenewalBillMonth()">
+      </div>
 
-        <select
-          id="renewalMonths"
-          class="form-control"
-          onchange="updateRenewalCalculation()"
-        >
-          ${generateRenewalMonthOptions()}
-        </select>
+      <div>
+        <label style="display:block;font-weight:700;margin-bottom:7px;">Amount Received Now (₹) *</label>
+        <input id="renewalPaymentAmount" type="number" min="0.01" step="0.01" class="form-control" value="${Number(member.remainingAmount || 0)}" oninput="updateRenewalCalculation()">
+        <small id="renewalSplitHelp" style="display:block;color:#64748b;margin-top:5px;">Payment part ${Number(member.splitCount || 0) + 1} of 3</small>
       </div>
 
       <div>
@@ -4937,7 +4936,7 @@ function renderRenewalModal(response) {
           cursor:pointer;
         "
       >
-        Collect Fee & Renew
+        Record Payment
       </button>
     </div>
   `;
@@ -4973,75 +4972,24 @@ function updateRenewalCalculation() {
     return;
   }
 
-  const months =
-    Number(
-      document.getElementById(
-        'renewalMonths'
-      )?.value || 1
-    );
-
-  const paymentDateText =
-    document.getElementById(
-      'renewalPaymentDate'
-    )?.value;
-
-  if (!paymentDateText) {
-    return;
-  }
-
-  const paymentDate =
-    parseInputDate(paymentDateText);
-
-  const expiryDate =
-    parseDisplayDate(
-      selectedRenewalMember.expiryDate
-    );
-
-  let periodFrom;
-
-  if (
-    expiryDate &&
-    expiryDate.getTime() >= paymentDate.getTime()
-  ) {
-    /*
-     * An advance renewal starts on the first day of the month
-     * immediately following the current expiry month.
-     */
-    periodFrom = new Date(
-      expiryDate.getFullYear(),
-      expiryDate.getMonth() + 1,
-      1
-    );
-  } else {
-    /*
-     * A current/expired membership uses the payment month as the
-     * subscription month, irrespective of the payment day.
-     */
-    periodFrom = new Date(
-      paymentDate.getFullYear(),
-      paymentDate.getMonth(),
-      1
-    );
-  }
-
-  const periodTo = new Date(
-    periodFrom.getFullYear(),
-    periodFrom.getMonth() + months,
-    0
-  );
-
-  const monthlyFee =
-    Number(selectedRenewalMember.monthlyFee) || 1800;
-
-  const totalAmount =
-    monthlyFee * months;
+  const billMonth = document.getElementById('renewalBillMonth')?.value || selectedRenewalMember.billMonth;
+  const parts = String(billMonth || '').split('-').map(Number);
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return;
+  const periodFrom = new Date(parts[0], parts[1] - 1, 1);
+  const periodTo = new Date(parts[0], parts[1], 0);
+  const monthlyFee = Number(selectedRenewalMember.monthlyFee) || 0;
+  const paidAmount = Number(selectedRenewalMember.paidAmount || 0);
+  const remaining = Number(selectedRenewalMember.remainingAmount ?? Math.max(0, monthlyFee - paidAmount));
+  const receivedNow = Number(document.getElementById('renewalPaymentAmount')?.value || 0);
+  const balanceAfter = Math.max(0, remaining - receivedNow);
+  const splitNumber = Number(selectedRenewalMember.splitCount || 0) + 1;
 
   document.getElementById(
     'renewalSummary'
   ).innerHTML = `
     <div style="
       display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-columns:repeat(4,minmax(0,1fr));
       gap:10px;
       text-align:center;
     ">
@@ -5055,10 +5003,10 @@ function updateRenewalCalculation() {
         formatClientDate(periodTo)
       )}
 
-      ${renewalSummaryBox(
-        'Total Fee',
-        formatCurrency(totalAmount)
-      )}
+      ${renewalSummaryBox('Fee Due', formatCurrency(monthlyFee))}
+      ${renewalSummaryBox('Paid Before', formatCurrency(paidAmount))}
+      ${renewalSummaryBox('Received Now', formatCurrency(receivedNow))}
+      ${renewalSummaryBox('Balance After This Payment', formatCurrency(balanceAfter))}
     </div>
 
     <div style="
@@ -5067,10 +5015,24 @@ function updateRenewalCalculation() {
       color:#166534;
       font-size:13px;
     ">
-      ${months} month(s) ×
-      ${formatCurrency(monthlyFee)}
+      ${escapeHtml(formatPaymentReceiptMonth_(billMonth))} · Payment part ${splitNumber} of 3 · ${balanceAfter === 0 ? 'Bill will be fully paid.' : `${formatCurrency(balanceAfter)} will remain due.`}
     </div>
   `;
+}
+
+function loadRenewalBillMonth() {
+  const billMonth = document.getElementById('renewalBillMonth')?.value;
+  if (!selectedRenewalMember || !billMonth) return;
+  google.script.run.withSuccessHandler(response => {
+    if (!response || !response.success) { showRenewalError(response?.message || 'Unable to load this bill month.'); return; }
+    const previousAmount = Number(document.getElementById('renewalPaymentAmount')?.value || 0);
+    selectedRenewalMember = response.member;
+    const amount = document.getElementById('renewalPaymentAmount');
+    if (amount) amount.value = previousAmount > 0 && previousAmount <= response.member.remainingAmount ? previousAmount : response.member.remainingAmount;
+    const splitHelp = document.getElementById('renewalSplitHelp');
+    if (splitHelp) splitHelp.textContent = `Payment part ${Number(response.member.splitCount || 0) + 1} of 3 · ${response.member.paymentStatus}`;
+    updateRenewalCalculation();
+  }).withFailureHandler(showRenewalError).getMemberRenewalData(selectedRenewalMember.memberId, billMonth);
 }
 
 
@@ -5111,11 +5073,8 @@ function submitMembershipRenewal() {
     return;
   }
 
-  const renewalMonths =
-    document.getElementById(
-      'renewalMonths'
-    ).value;
-
+  const billMonth = document.getElementById('renewalBillMonth').value;
+  const paymentAmount = Number(document.getElementById('renewalPaymentAmount').value);
   const paymentDate =
     document.getElementById(
       'renewalPaymentDate'
@@ -5152,6 +5111,11 @@ function submitMembershipRenewal() {
     return;
   }
 
+  if (!billMonth || !Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+    showRenewalError('Enter a valid bill month and payment amount.');
+    return;
+  }
+
   if (
     ['Inactive', 'Suspended'].includes(
       selectedRenewalMember.membershipStatus
@@ -5175,7 +5139,7 @@ function submitMembershipRenewal() {
   google.script.run
     .withSuccessHandler(response => {
   button.disabled = false;
-  button.textContent = 'Collect Fee & Renew';
+  button.textContent = 'Record Payment';
 
   if (!response || !response.success) {
     showRenewalError(
@@ -5187,15 +5151,19 @@ function submitMembershipRenewal() {
 
   closeRenewalModal();
 
+  loadPaymentModule();
   loadMembers();
   loadDashboard();
+  if (response.paymentStatus === 'Partial') {
+    window.alert(`Part payment recorded. Balance remaining: ${formatCurrency(response.remainingAmount)}.`);
+  }
 
   openReceipt(response.receiptNumber);
     })
     .withFailureHandler(error => {
       button.disabled = false;
       button.textContent =
-        'Collect Fee & Renew';
+        'Record Payment';
 
       showRenewalError(
         error?.message ||
@@ -5204,7 +5172,8 @@ function submitMembershipRenewal() {
     })
     .renewMembership({
       memberId: selectedRenewalMember.memberId,
-      renewalMonths: renewalMonths,
+      billMonth: billMonth,
+      paymentAmount: paymentAmount,
       paymentDate: paymentDate,
       paymentMode: paymentMode,
       paymentReference: paymentReference,
@@ -7957,10 +7926,10 @@ function loadPaymentModule() {
   if (!body) return;
   initialisePaymentBillMonth_();
   if (!currentBranchId) {
-    body.innerHTML = '<tr><td colspan="9" style="padding:30px;text-align:center;color:#6b7280;">Select a branch.</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" style="padding:30px;text-align:center;color:#6b7280;">Select a branch.</td></tr>';
     return;
   }
-  body.innerHTML = '<tr><td colspan="9" style="padding:30px;text-align:center;color:#6b7280;">Loading monthly payments...</td></tr>';
+  body.innerHTML = '<tr><td colspan="11" style="padding:30px;text-align:center;color:#6b7280;">Loading monthly payments...</td></tr>';
   google.script.run
     .withSuccessHandler(response => {
       if (!response || !response.success) {
@@ -7986,8 +7955,20 @@ function schedulePaymentModuleSearch() {
 
 function renderPaymentModule() {
   const body = document.getElementById('paymentModuleTableBody');
+  const summary = document.getElementById('paymentModuleSummary');
+  const dueTotal = paymentModuleMembers.reduce((sum, member) => sum + Number(member.selectedMonthFee || 0), 0);
+  const paidTotal = paymentModuleMembers.reduce((sum, member) => sum + Number(member.selectedMonthPaid || 0), 0);
+  const remainingTotal = paymentModuleMembers.reduce((sum, member) => sum + Number(member.selectedMonthRemaining || 0), 0);
+  const overdueCount = paymentModuleMembers.filter(member => member.paymentStatus === 'Overdue').length;
+  if (summary) summary.innerHTML = [
+    ['Members in list', paymentModuleMembers.length, '#eff6ff', '#1d4ed8'],
+    ['Fee due', formatCurrency(dueTotal), '#f8fafc', '#0f172a'],
+    ['Collected', formatCurrency(paidTotal), '#ecfdf5', '#166534'],
+    ['Balance due', formatCurrency(remainingTotal), '#fff7ed', '#c2410c'],
+    ['Overdue', overdueCount, '#fef2f2', '#b91c1c']
+  ].map(([label, value, bg, color]) => `<div style="padding:12px 14px;border:1px solid #e2e8f0;border-radius:9px;background:${bg};"><div style="font-size:12px;color:#64748b;font-weight:700;">${label}</div><div style="font-size:20px;color:${color};font-weight:800;margin-top:4px;">${value}</div></div>`).join('');
   if (!paymentModuleMembers.length) {
-    body.innerHTML = '<tr><td colspan="9" style="padding:32px;text-align:center;color:#6b7280;">No matching payment records.</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" style="padding:32px;text-align:center;color:#6b7280;">No matching payment records.</td></tr>';
     return;
   }
   body.innerHTML = paymentModuleMembers.map(member => `
@@ -7997,13 +7978,15 @@ function renderPaymentModule() {
       <td style="padding:12px;font-weight:700;">${escapeHtml(member.studentName)}</td>
       <td style="padding:12px;">${escapeHtml(member.selectedBillMonthLabel)}</td>
       <td style="padding:12px;text-align:right;font-weight:700;">${formatCurrency(member.selectedMonthFee)}</td>
-      <td style="padding:12px;text-align:center;"><span style="display:inline-block;padding:6px 11px;border-radius:15px;font-size:12px;font-weight:800;${member.paymentStatus === 'Paid' ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#b91c1c;'}">${escapeHtml(member.paymentStatus)}</span></td>
+      <td style="padding:12px;text-align:right;">${formatCurrency(member.selectedMonthPaid || 0)}</td>
+      <td style="padding:12px;text-align:right;font-weight:700;color:${member.selectedMonthRemaining > 0 ? '#b91c1c' : '#166534'};">${formatCurrency(member.selectedMonthRemaining || 0)}</td>
+      <td style="padding:12px;text-align:center;"><span style="display:inline-block;padding:6px 11px;border-radius:15px;font-size:12px;font-weight:800;${member.paymentStatus === 'Paid' ? 'background:#dcfce7;color:#166534;' : member.paymentStatus === 'Partial' ? 'background:#fef3c7;color:#92400e;' : 'background:#fee2e2;color:#b91c1c;'}">${escapeHtml(member.paymentStatus)}</span>${member.selectedMonthPaid > 0 && member.paymentStatus !== 'Paid' ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">Part ${member.selectedMonthSplitCount} of 3 received</div>` : ''}</td>
       <td style="padding:12px;">${escapeHtml(member.selectedMonthPaymentDate || '-')}</td>
       <td style="padding:12px;">${escapeHtml(member.selectedMonthReceiptNumber || '-')}</td>
       <td style="padding:12px;text-align:center;white-space:nowrap;">
-        ${member.paymentStatus !== 'Paid' ? `<button type="button" class="refresh-button" style="background:#15803d;margin:2px;" onclick="collectPaymentForMember('${escapeHtml(member.memberId)}')">Collect Fee</button>` : ''}
+        ${member.paymentStatus !== 'Paid' ? `<button type="button" class="refresh-button" style="background:#15803d;margin:2px;" onclick="collectPaymentForMember('${escapeHtml(member.memberId)}')">${member.paymentStatus === 'Partial' ? 'Collect Balance' : 'Collect Fee'}</button>` : ''}
         <button type="button" class="refresh-button" style="background:#1f4e78;margin:2px;" onclick="viewPaymentHistoryForMember('${escapeHtml(member.memberId)}')">History</button>
-        ${member.selectedMonthReceiptNumber ? `<button type="button" class="refresh-button" style="background:#6d28d9;margin:2px;" onclick="openReceipt('${escapeHtml(member.selectedMonthReceiptNumber)}')">Receipt</button>` : ''}
+        ${member.selectedMonthLatestReceiptNumber ? `<button type="button" class="refresh-button" style="background:#6d28d9;margin:2px;" onclick="openReceipt('${escapeHtml(member.selectedMonthLatestReceiptNumber)}')">Latest Receipt</button>` : ''}
       </td>
     </tr>`).join('');
 }
@@ -8122,12 +8105,13 @@ function openPaymentReceiptReview(uploadId) {
       </div>
       ${item.alreadyPaid ? `<div style="margin-top:17px;padding:13px;border-radius:9px;background:#fee2e2;color:#991b1b;"><strong>Fee already paid for ${escapeHtml(formatPaymentReceiptMonth_(item.feeMonth))}.</strong><br>Existing payment receipt: ${escapeHtml(item.existingReceiptNumber || '-')}<br>This duplicate upload must not be approved again.</div>` : ''}
       <div style="margin-top:17px;"><strong>Uploaded Receipt</strong><br>${item.receiptImageUrl ? `<a href="${escapeHtml(item.receiptImageUrl)}" target="_blank" rel="noopener">Open receipt image in Google Drive</a>` : '<span style="color:#b91c1c;">Receipt image unavailable</span>'}</div>
+      ${!item.alreadyPaid ? `<div style="margin-top:17px;"><label for="paymentVerifiedAmount" style="display:block;font-weight:700;margin-bottom:7px;">Verified Amount (₹) <span style="color:#b91c1c;">*</span></label><input id="paymentVerifiedAmount" class="form-control" type="number" min="0.01" max="${Number(item.remainingAmount || 0)}" step="0.01" value="${Number(item.remainingAmount || 0)}"><small style="display:block;color:#64748b;margin-top:5px;">Remaining fee: ${formatCurrency(item.remainingAmount || 0)} · part ${Number(item.splitCount || 0) + 1} of 3</small></div>` : ''}
       ${!item.alreadyPaid ? `<div style="margin-top:17px;"><label for="paymentBillReference" style="display:block;font-weight:700;margin-bottom:7px;">Bill / Receipt Reference Number <span style="color:#b91c1c;">*</span></label><input id="paymentBillReference" class="form-control" type="text" maxlength="100" placeholder="Enter bill, UPI or transaction reference number" value="${escapeHtml(item.billReferenceNumber || '')}"></div>` : ''}
       <div style="margin-top:17px;"><label for="paymentReceiptRemarks" style="display:block;font-weight:700;margin-bottom:7px;">Admin Remarks</label><textarea id="paymentReceiptRemarks" class="form-control" rows="3" placeholder="Optional verification remarks"></textarea></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
         ${item.alreadyPaid
           ? `<button type="button" class="refresh-button" style="background:#b91c1c;" onclick="deleteDuplicatePaymentReceipt('${escapeHtml(item.uploadId)}')">Delete Uploaded Receipt</button>`
-          : `<button type="button" class="refresh-button" style="background:#b91c1c;" onclick="submitPaymentReceiptReview('${escapeHtml(item.uploadId)}','Rejected')">Reject</button><button type="button" class="refresh-button" style="background:#15803d;" onclick="submitPaymentReceiptReview('${escapeHtml(item.uploadId)}','Approved')">Verify &amp; Mark Paid</button>`}
+          : `<button type="button" class="refresh-button" style="background:#b91c1c;" onclick="submitPaymentReceiptReview('${escapeHtml(item.uploadId)}','Rejected')">Reject</button><button type="button" class="refresh-button" style="background:#15803d;" onclick="submitPaymentReceiptReview('${escapeHtml(item.uploadId)}','Approved')">Verify Payment</button>`}
       </div>
     </div></div>`;
   document.body.appendChild(overlay);
@@ -8135,9 +8119,15 @@ function openPaymentReceiptReview(uploadId) {
 
 function submitPaymentReceiptReview(uploadId, decision) {
   const billReferenceNumber = document.getElementById('paymentBillReference')?.value.trim() || '';
+  const paymentAmount = Number(document.getElementById('paymentVerifiedAmount')?.value || 0);
   if (decision === 'Approved' && !billReferenceNumber) {
     window.alert('Enter the bill or receipt reference number before marking the payment as paid.');
     document.getElementById('paymentBillReference')?.focus();
+    return;
+  }
+  if (decision === 'Approved' && (!Number.isFinite(paymentAmount) || paymentAmount <= 0)) {
+    window.alert('Enter a valid amount verified from the uploaded receipt.');
+    document.getElementById('paymentVerifiedAmount')?.focus();
     return;
   }
   const actionText = decision === 'Approved' ? 'verify this receipt and mark the member as paid' : 'reject this receipt';
@@ -8152,6 +8142,8 @@ function submitPaymentReceiptReview(uploadId, decision) {
       document.getElementById('paymentReceiptReviewModal')?.remove();
       window.alert(response.message + (response.receiptNumber ? '\nReceipt Number: ' + response.receiptNumber : ''));
       loadPendingPaymentReceipts();
+      loadPaymentModule();
+      loadMembers();
       loadDashboard();
     })
     .withFailureHandler(handleServerFailure)
@@ -8159,6 +8151,7 @@ function submitPaymentReceiptReview(uploadId, decision) {
       uploadId: uploadId,
       decision: decision,
       billReferenceNumber: billReferenceNumber,
+      paymentAmount: paymentAmount,
       remarks: remarks
     });
 }
