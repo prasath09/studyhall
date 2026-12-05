@@ -1549,6 +1549,7 @@
         <option value="All">All Deposit Statuses</option>
         <option value="Not Received">Not Received</option>
         <option value="Held">Held</option>
+        <option value="Return Due">Return Due</option>
         <option value="Partially Refunded">Partially Refunded</option>
         <option value="Refunded">Refunded</option>
         <option value="Adjusted">Adjusted</option>
@@ -6065,6 +6066,7 @@ function submitDepositTransaction() {
       if (!response || !response.success) return showDepositTransactionError(response?.message || 'Unable to process the deposit transaction.');
       alert(`Deposit transaction completed successfully.\n\nVoucher: ${response.voucherNumber}\nTransaction: ${response.transactionType}\nAmount: ${formatCurrency(response.transactionAmount)}\nBalance Remaining: ${formatCurrency(response.balanceAfter)}\nStatus: ${response.depositStatus}`);
       closeDepositManagementModal();
+      loadDepositModule();
       loadMembers();
       loadDashboard();
     })
@@ -6196,9 +6198,10 @@ function renderDepositModule() {
     registerBody.innerHTML = '<tr><td colspan="9" style="padding:30px;text-align:center;color:#6b7280;">No deposit records found.</td></tr>';
   } else {
     registerBody.innerHTML = depositModuleMembers.map(member => {
-      const pending = member.depositStatus === 'Not Received';
       const closed = ['Terminated','Left'].includes(member.membershipStatus);
-      const actionLabel = pending ? 'Collect' : (closed && Number(member.availableBalance) > 0 ? 'Refund / Manage' : 'View / Manage');
+      const pending = member.depositStatus === 'Not Received' && !closed;
+      const exitedWithoutDeposit = member.depositStatus === 'Not Received' && closed;
+      const actionLabel = pending ? 'Collect' : (exitedWithoutDeposit ? 'No Deposit' : (closed && Number(member.availableBalance) > 0 ? 'Refund / Manage' : 'View / Manage'));
       const actionBg = pending ? '#15803d' : '#7c3aed';
       return `<tr style="border-top:1px solid #e5e7eb;">
         <td style="padding:11px;text-align:center;">${escapeHtml(member.seatNumber)}</td>
@@ -6209,7 +6212,7 @@ function renderDepositModule() {
         <td style="padding:11px;text-align:right;font-weight:800;">${formatCurrency(member.availableBalance)}</td>
         <td style="padding:11px;">${escapeHtml(member.receivedDate || '-')}</td>
         <td style="padding:11px;"><span style="display:inline-block;padding:5px 9px;border-radius:14px;font-size:12px;font-weight:700;${getDepositStatusStyle_(member.depositStatus)}">${escapeHtml(member.depositStatus)}</span></td>
-        <td style="padding:11px;text-align:center;"><button type="button" onclick="openDepositModuleMember('${escapeHtml(member.memberId)}')" style="border:0;border-radius:7px;padding:8px 12px;background:${actionBg};color:white;font-weight:700;cursor:pointer;">${actionLabel}</button></td>
+        <td style="padding:11px;text-align:center;"><button type="button" ${exitedWithoutDeposit ? 'disabled title="No deposit was recorded before exit."' : ''} onclick="openDepositModuleMember('${escapeHtml(member.memberId)}')" style="border:0;border-radius:7px;padding:8px 12px;background:${exitedWithoutDeposit ? '#94a3b8' : actionBg};color:white;font-weight:700;cursor:${exitedWithoutDeposit ? 'not-allowed' : 'pointer'};">${actionLabel}</button></td>
       </tr>`;
     }).join('');
   }
@@ -6235,6 +6238,7 @@ function getDepositStatusStyle_(status) {
   const styles = {
     'Not Received': 'background:#fee2e2;color:#b91c1c;',
     'Held': 'background:#dcfce7;color:#166534;',
+    'Return Due': 'background:#ffedd5;color:#c2410c;',
     'Partially Refunded': 'background:#fef3c7;color:#92400e;',
     'Refunded': 'background:#dbeafe;color:#1d4ed8;',
     'Adjusted': 'background:#f3e8ff;color:#7e22ce;',
@@ -6265,7 +6269,7 @@ function openDepositModuleMember(memberId) {
         return;
       }
       selectedDepositMember = response.member;
-      if (response.deposit.depositStatus === 'Not Received' || Number(response.deposit.originalDeposit) <= 0) {
+      if ((response.deposit.depositStatus === 'Not Received' || Number(response.deposit.originalDeposit) <= 0) && !['Terminated','Left'].includes(response.member.membershipStatus)) {
         renderDepositCollectionForm_(response);
       } else {
         renderDepositManagement(response);
@@ -6277,8 +6281,7 @@ function openDepositModuleMember(memberId) {
 
 function renderDepositCollectionForm_(response) {
   const member = response.member;
-  const branch = document.getElementById('branchSelect');
-  const defaultAmount = 1000;
+  const defaultAmount = Number(response.defaultDeposit) || 1000;
   document.getElementById('depositManagementTitle').textContent = `Collect Deposit – ${member.studentName}`;
   document.getElementById('depositManagementBody').innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;">

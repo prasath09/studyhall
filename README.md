@@ -9,6 +9,6 @@ Upload these files to the root of the GitHub Pages repository:
 - `application.html` — printable application page (`?memberId=...`)
 - `api-config.js` and `api-client.js` — API connection and Apps Script call bridge
 
-Before publishing, set the actual GoDaddy API URL in `api-config.js`. The Node API must allow the GitHub Pages origin in `FRONTEND_ORIGINS`.
+`api-config.js` is set to the API base URL supplied for this release. The Node API must allow the GitHub Pages origin in `FRONTEND_ORIGINS`.
 
-The public registration, daily walk-in, payment receipt and application-form APIs use the Node server. The admin page also supports staff-entered pending registrations and the registration review, seat validation, approval and rejection flow. Remaining admin sections still contain Apps Script operations that have not been ported to Node/MySQL and will report `METHOD_NOT_MIGRATED` until implemented.
+The public registration, daily walk-in, payment receipt and application-form APIs use the Node server. The admin page also supports staff-entered pending registrations and the registration review, seat validation, approval and rejection flow. Monthly subscription collection supports up to three payment parts per monthly bill, balance tracking, payment history, and review of uploaded UPI receipts. Deposit collection, return eligibility, refunds, adjustments, forfeitures and deposit history are also wired to Node/MySQL. Remaining admin sections still contain Apps Script operations that have not been ported to Node/MySQL and will report `METHOD_NOT_MIGRATED` until implemented.
