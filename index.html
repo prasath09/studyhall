@@ -9,7 +9,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>Wayforward Study Centre Management - Deposits V4</title>
+  <title>Wayforward Study Centre Management</title>
 
   <style>
     :root {
@@ -168,6 +168,19 @@
       border-radius: 12px;
       padding: 18px;
       min-height: 112px;
+    }
+
+    .dashboard-shortcut {
+      cursor: pointer;
+      transition: transform .14s ease, box-shadow .14s ease;
+    }
+
+    .dashboard-shortcut:hover,
+    .dashboard-shortcut:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, .09);
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
     }
 
     .summary-card .label {
@@ -1142,14 +1155,23 @@
       </div>
 
       <div class="summary-card">
-        <div class="label">This Month Collection</div>
+        <div class="label">This Month Cash Receipts</div>
         <div id="monthlyCollection" class="value">
           ₹0
         </div>
         <div class="subtext">
-          Subscription and deposit receipts
+          Includes refundable deposit receipts
         </div>
       </div>
+    </section>
+
+    <section class="summary-grid dashboard-financial-grid">
+      <div class="summary-card"><div class="label">Fee and Other Receipts</div><div id="dashboardOperatingIncome" class="value">₹0</div><div class="subtext">Monthly and daily fees; deposits excluded</div></div>
+      <div class="summary-card"><div class="label">Daily Walk-ins</div><div id="dashboardDailyWalkInIncome" class="value">₹0</div><div id="dashboardDailyWalkInCount" class="subtext">0 approved visits this month</div></div>
+      <div class="summary-card"><div class="label">Operating Expenses</div><div id="dashboardMonthlyExpenses" class="value">₹0</div><div class="subtext">Active expenses this month</div></div>
+      <div class="summary-card"><div class="label">Operating Cash Surplus</div><div id="dashboardOperatingSurplus" class="value">₹0</div><div class="subtext">Operating receipts less expenses</div></div>
+      <div class="summary-card"><div class="label">Deposits Held</div><div id="dashboardDepositsHeld" class="value">₹0</div><div class="subtext">Refundable deposit liability</div></div>
+      <div class="summary-card"><div class="label">Deposit Return Balance</div><div id="dashboardDepositsDueReturn" class="value">₹0</div><div class="subtext">Balances pending return</div></div>
     </section>
 
 <section class="section" style="margin-bottom:22px;">
@@ -1579,7 +1601,7 @@
   <div class="section-header">
     <div>
       <h2>Reports</h2>
-      <p>Financial and operational reports for the selected branch and period.</p>
+      <p>Cash receipts, refundable deposit movements, and branch expenses for the selected period.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="refresh-button" style="background:#0f766e;" onclick="loadOldReports()">Refresh</button>
@@ -1596,15 +1618,17 @@
     <div id="oldReportMessage" style="display:none;margin-bottom:14px;padding:11px;border-radius:7px;"></div>
     <div id="oldReportPrintArea">
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;">
-        <div class="summary-card"><div class="label">Collections</div><div id="oldReportCollectionTotal" class="value">₹0</div><div class="subtext">Selected period</div></div>
-        <div class="summary-card"><div class="label">Expenses</div><div id="oldReportExpenseTotal" class="value">₹0</div><div class="subtext">Active expenses</div></div>
-        <div class="summary-card"><div class="label">Net Income</div><div id="oldReportNetIncome" class="value">₹0</div><div class="subtext">Collections less expenses</div></div>
+        <div class="summary-card"><div class="label">Fee and Other Receipts</div><div id="oldReportCollectionTotal" class="value">₹0</div><div class="subtext">Excludes refundable deposits</div></div>
+        <div class="summary-card"><div class="label">Operating Expenses</div><div id="oldReportExpenseTotal" class="value">₹0</div><div class="subtext">Active expenses in period</div></div>
+        <div class="summary-card"><div class="label">Operating Cash Surplus</div><div id="oldReportNetIncome" class="value">₹0</div><div class="subtext">Operating receipts less expenses</div></div>
         <div class="summary-card"><div class="label">Seat Occupancy</div><div id="oldReportOccupancy" class="value">0%</div><div id="oldReportSeatCounts" class="subtext">0 of 0 occupied</div></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px;">
         <div class="summary-card"><div class="label">Subscription Fees</div><div id="oldReportSubscriptionTotal" class="value">₹0</div></div>
-        <div class="summary-card"><div class="label">Deposit Collections</div><div id="oldReportDepositCollectionTotal" class="value">₹0</div></div>
-        <div class="summary-card"><div class="label">Deposits Held</div><div id="oldReportDepositHeld" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Daily Walk-in Income</div><div id="oldReportDailyIncome" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Deposit Receipts</div><div id="oldReportDepositCollectionTotal" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Deposit Returns</div><div id="oldReportDepositReturnTotal" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Deposits Held</div><div id="oldReportDepositHeld" class="value">₹0</div><div class="subtext">Current refundable liability</div></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px;">
         <div class="summary-card"><div class="label">Member Status</div><div id="oldReportMemberBreakdown" class="subtext" style="margin-top:10px;line-height:1.8;">-</div></div>
@@ -1613,9 +1637,14 @@
         <div class="summary-card"><div class="label">Expenses by Category</div><div id="oldReportExpenseCategories" class="subtext" style="margin-top:10px;line-height:1.8;">-</div></div>
       </div>
       <div style="overflow-x:auto;margin-bottom:18px;">
-        <h3 style="margin:0 0 10px;">Collection Details</h3>
-        <table style="width:100%;min-width:850px;border-collapse:collapse;"><thead><tr style="background:#f8fafc;"><th>Date</th><th>Receipt</th><th>Member</th><th>Seat</th><th>Type</th><th>Mode</th><th>Amount</th></tr></thead>
-          <tbody id="oldReportCollectionsBody"><tr><td colspan="7" style="padding:24px;text-align:center;color:#6b7280;">Generate a report to view collections.</td></tr></tbody></table>
+        <h3 style="margin:0 0 10px;">Income and Receipt Details</h3>
+        <table style="width:100%;min-width:1050px;border-collapse:collapse;"><thead><tr style="background:#f8fafc;"><th>Date</th><th>Receipt</th><th>Member</th><th>Seat</th><th>Type</th><th>Mode</th><th>Income</th><th>Deposit</th><th>Total Received</th></tr></thead>
+          <tbody id="oldReportCollectionsBody"><tr><td colspan="9" style="padding:24px;text-align:center;color:#6b7280;">Generate a report to view receipts.</td></tr></tbody></table>
+      </div>
+      <div style="overflow-x:auto;margin-bottom:18px;">
+        <h3 style="margin:0 0 10px;">Deposit Collection and Return Details</h3>
+        <table style="width:100%;min-width:850px;border-collapse:collapse;"><thead><tr style="background:#faf5ff;"><th>Date</th><th>Voucher</th><th>Member</th><th>Seat</th><th>Transaction</th><th>Mode</th><th>Reference</th><th>Amount</th></tr></thead>
+          <tbody id="oldReportDepositsBody"><tr><td colspan="8" style="padding:24px;text-align:center;color:#6b7280;">Generate a report to view deposit movements.</td></tr></tbody></table>
       </div>
       <div style="overflow-x:auto;">
         <h3 style="margin:0 0 10px;">Expense Details</h3>
@@ -1630,7 +1659,7 @@
   <div class="section-header">
     <div>
       <h2>Accounts &amp; Reports</h2>
-      <p>Income, expenses, deposits, net surplus and consolidated month-wise reports.</p>
+      <p>Cash-based receipt and expense summaries, with refundable deposits shown separately.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="refresh-button" style="background:#0f766e;" onclick="loadReports()">Refresh</button>
@@ -1648,15 +1677,15 @@
     <div id="reportMessage" style="display:none;margin-bottom:14px;padding:11px;border-radius:7px;"></div>
     <div id="reportPrintArea">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px;">
-        <div class="summary-card"><div class="label">Total Income</div><div id="reportIncomeTotal" class="value">₹0</div><div class="subtext">Excluding refundable deposits</div></div>
+        <div class="summary-card"><div class="label">Operating Receipts</div><div id="reportIncomeTotal" class="value">₹0</div><div class="subtext">Excludes refundable deposits</div></div>
         <div class="summary-card"><div class="label">Expenses</div><div id="reportExpenseTotal" class="value">₹0</div><div class="subtext">Active expenses</div></div>
-        <div class="summary-card"><div class="label">Net Operating Surplus</div><div id="reportNetIncome" class="value">₹0</div><div class="subtext">Income less expenses</div></div>
+        <div class="summary-card"><div class="label">Operating Cash Surplus</div><div id="reportNetIncome" class="value">₹0</div><div class="subtext">Operating receipts less expenses</div></div>
         <div class="summary-card"><div class="label">Net Cash Movement</div><div id="reportNetCashMovement" class="value">₹0</div><div class="subtext">Includes deposit receipts/refunds</div></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px;">
-        <div class="summary-card"><div class="label">Subscription Fees</div><div id="reportSubscriptionTotal" class="value">₹0</div></div>
-        <div class="summary-card"><div class="label">Daily Walk-in Income</div><div id="reportDailyIncome" class="value">₹0</div></div>
-        <div class="summary-card"><div class="label">Other Income</div><div id="reportOtherIncome" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Subscription Fee Receipts</div><div id="reportSubscriptionTotal" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Daily Walk-in Receipts</div><div id="reportDailyIncome" class="value">₹0</div></div>
+        <div class="summary-card"><div class="label">Other Receipts</div><div id="reportOtherIncome" class="value">₹0</div></div>
         <div class="summary-card"><div class="label">Deposit Collections</div><div id="reportDepositCollectionTotal" class="value">₹0</div></div>
         <div class="summary-card"><div class="label">Deposit Refunds</div><div id="reportDepositRefundTotal" class="value">₹0</div></div>
         <div class="summary-card"><div class="label">Deposits Held</div><div id="reportDepositHeld" class="value">₹0</div></div>
@@ -1665,13 +1694,20 @@
         <div class="summary-card"><div class="label">Collections by Payment Mode</div><div id="reportPaymentModes" class="subtext" style="margin-top:10px;line-height:1.8;">-</div></div>
         <div class="summary-card"><div class="label">Expenses by Category</div><div id="reportExpenseCategories" class="subtext" style="margin-top:10px;line-height:1.8;">-</div></div>
       </div>
-      <div style="overflow-x:auto;margin-bottom:18px;"><h3 style="margin:0 0 10px;">Month-wise Income &amp; Expense Report</h3><table style="width:100%;min-width:980px;border-collapse:collapse;"><thead><tr style="background:#eaf2f8;"><th>Month</th><th>Subscription</th><th>Daily</th><th>Other Income</th><th>Total Income</th><th>Deposits</th><th>Expenses</th><th>Deposit Refunds</th><th>Net Surplus</th><th>Net Cash</th></tr></thead><tbody id="reportMonthWiseBody"><tr><td colspan="10" style="padding:24px;text-align:center;color:#6b7280;">Generate a report.</td></tr></tbody></table></div>
-      <div style="overflow-x:auto;margin-bottom:18px;"><h3 style="margin:0 0 10px;">Branch-wise Consolidated Report</h3><table style="width:100%;min-width:900px;border-collapse:collapse;"><thead><tr style="background:#ecfdf5;"><th>Branch</th><th>Subscription</th><th>Daily</th><th>Total Income</th><th>Deposits</th><th>Expenses</th><th>Refunds</th><th>Net Surplus</th><th>Net Cash</th></tr></thead><tbody id="reportBranchWiseBody"><tr><td colspan="9" style="padding:24px;text-align:center;color:#6b7280;">Generate a report.</td></tr></tbody></table></div>
+      <div style="overflow-x:auto;margin-bottom:18px;"><h3 style="margin:0 0 10px;">Month-wise Receipts and Expense Report</h3><table style="width:100%;min-width:980px;border-collapse:collapse;"><thead><tr style="background:#eaf2f8;"><th>Month</th><th>Subscription</th><th>Daily</th><th>Other Receipts</th><th>Operating Receipts</th><th>Deposits Received</th><th>Expenses</th><th>Deposit Returns</th><th>Operating Cash Surplus</th><th>Net Cash Movement</th></tr></thead><tbody id="reportMonthWiseBody"><tr><td colspan="10" style="padding:24px;text-align:center;color:#6b7280;">Generate a report.</td></tr></tbody></table></div>
+      <div style="overflow-x:auto;margin-bottom:18px;"><h3 style="margin:0 0 10px;">Branch-wise Consolidated Report</h3><table style="width:100%;min-width:900px;border-collapse:collapse;"><thead><tr style="background:#ecfdf5;"><th>Branch</th><th>Subscription</th><th>Daily</th><th>Operating Receipts</th><th>Deposits Received</th><th>Expenses</th><th>Deposit Returns</th><th>Operating Cash Surplus</th><th>Net Cash Movement</th></tr></thead><tbody id="reportBranchWiseBody"><tr><td colspan="9" style="padding:24px;text-align:center;color:#6b7280;">Generate a report.</td></tr></tbody></table></div>
       <div style="overflow-x:auto;margin-bottom:18px;">
         <h3 style="margin:0 0 10px;">Income and Deposit Receipt Details</h3>
         <table style="width:100%;min-width:850px;border-collapse:collapse;">
           <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Date</th><th style="padding:10px;text-align:left;">Receipt</th><th style="padding:10px;text-align:left;">Student</th><th style="padding:10px;text-align:center;">Seat</th><th style="padding:10px;text-align:left;">Type</th><th style="padding:10px;text-align:right;">Income</th><th style="padding:10px;text-align:right;">Deposit</th></tr></thead>
           <tbody id="reportCollectionsBody"><tr><td colspan="7" style="padding:24px;text-align:center;color:#6b7280;">Generate a report to view collections.</td></tr></tbody>
+        </table>
+      </div>
+      <div style="overflow-x:auto;margin-bottom:18px;">
+        <h3 style="margin:0 0 10px;">Deposit Collection and Return Details</h3>
+        <table style="width:100%;min-width:900px;border-collapse:collapse;">
+          <thead><tr style="background:#faf5ff;"><th style="padding:10px;text-align:left;">Date</th><th style="padding:10px;text-align:left;">Voucher</th><th style="padding:10px;text-align:left;">Member</th><th style="padding:10px;text-align:center;">Seat</th><th style="padding:10px;text-align:left;">Transaction</th><th style="padding:10px;text-align:left;">Mode</th><th style="padding:10px;text-align:left;">Reference</th><th style="padding:10px;text-align:right;">Amount</th></tr></thead>
+          <tbody id="reportDepositTransactionsBody"><tr><td colspan="8" style="padding:24px;text-align:center;color:#6b7280;">Generate a report to view deposit movements.</td></tr></tbody>
         </table>
       </div>
       <div style="overflow-x:auto;">
@@ -2445,6 +2481,32 @@
         main.insertBefore(welcome, summary);
       }
 
+      const metricViews = {
+        totalSeats: 'seats', occupiedSeats: 'seats', availableSeats: 'seats',
+        pendingRegistrations: 'registrations', activeMembers: 'members',
+        paymentPendingSeats: 'payments', reservedSeats: 'seats',
+        monthlyCollection: 'payments', dashboardOperatingIncome: 'reports',
+        dashboardDailyWalkInIncome: 'daily', dashboardMonthlyExpenses: 'expenses',
+        dashboardOperatingSurplus: 'reports', dashboardDepositsHeld: 'deposits',
+        dashboardDepositsDueReturn: 'deposits'
+      };
+      main.querySelectorAll('.summary-grid[data-admin-view="dashboard"] .summary-card').forEach(card => {
+        const value = card.querySelector('[id]');
+        const destination = value && metricViews[value.id];
+        if (!destination) return;
+        card.classList.add('dashboard-shortcut');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', `Open ${card.querySelector('.label')?.textContent || 'related records'}`);
+        card.addEventListener('click', () => openAdminView(destination));
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openAdminView(destination);
+          }
+        });
+      });
+
       main.dataset.layoutReady = 'true';
       openAdminView('dashboard');
     }
@@ -2484,6 +2546,8 @@
       setText('pageTitle', pageDetails[0]);
       setText('pageSubtitle', pageDetails[1]);
 
+      if (viewName === 'registrations') loadPendingRegistrations();
+      if (viewName === 'members') loadMembers();
       if (viewName === 'reminders') loadFeeReminders();
       if (viewName === 'payments') loadPaymentModule();
       if (viewName === 'paymentReceipts') loadPendingPaymentReceipts();
@@ -2619,18 +2683,15 @@
         'monthlyCollection',
         formatCurrency(summary.monthlyCollection)
       );
+      setText('dashboardOperatingIncome', formatCurrency(summary.monthlyOperatingIncome));
+      setText('dashboardDailyWalkInIncome', formatCurrency(summary.monthlyDailyWalkInIncome));
+      setText('dashboardDailyWalkInCount', `${Number(summary.monthlyDailyWalkInCount || 0)} approved visits this month`);
+      setText('dashboardMonthlyExpenses', formatCurrency(summary.monthlyExpenses));
+      setText('dashboardOperatingSurplus', formatCurrency(summary.monthlyOperatingSurplus));
+      setText('dashboardDepositsHeld', formatCurrency(summary.depositsHeld));
+      setText('dashboardDepositsDueReturn', formatCurrency(summary.depositsDueForReturn));
 
       renderSeats(response.seats);
-      loadPendingRegistrations();
-      loadMembers();
-      if (currentAdminView === 'payments') loadPaymentModule();
-      loadRenewalIntents();
-      loadDueExpiry();
-      loadExpenses();
-      initialiseReportDates();
-      loadReports();
-      loadFeeReminders();
-      loadBackupHistory();
     }
 
     function renderSeats(seats) {
@@ -2791,10 +2852,14 @@
         'pendingRegistrations',
         'activeMembers',
         'paymentPendingSeats',
-        'reservedSeats'
+        'reservedSeats',
+        'dashboardDailyWalkInCount'
       ].forEach(id => setText(id, 0));
 
       setText('monthlyCollection', '₹0');
+      ['dashboardOperatingIncome', 'dashboardDailyWalkInIncome', 'dashboardMonthlyExpenses',
+        'dashboardOperatingSurplus', 'dashboardDepositsHeld', 'dashboardDepositsDueReturn']
+        .forEach(id => setText(id, '₹0'));
 
       document.getElementById(
         'seatGrid'
@@ -7428,7 +7493,9 @@ function renderOldReports(data) {
   setText('oldReportOccupancy', `${Number(seats.occupancyPercent || 0)}%`);
   setText('oldReportSeatCounts', `${Number(seats.occupied || 0)} of ${Number(seats.total || 0)} occupied`);
   setText('oldReportSubscriptionTotal', formatCurrency(financial.subscriptionTotal));
+  setText('oldReportDailyIncome', formatCurrency(financial.dailyWalkInTotal));
   setText('oldReportDepositCollectionTotal', formatCurrency(financial.depositCollectionTotal));
+  setText('oldReportDepositReturnTotal', formatCurrency(financial.depositRefundTotal));
   setText('oldReportDepositHeld', formatCurrency(data.deposits?.held));
   renderOldReportBreakdown('oldReportMemberBreakdown', data.members, false);
   renderOldReportBreakdown('oldReportRenewalBreakdown', data.renewals, false);
@@ -7436,8 +7503,12 @@ function renderOldReports(data) {
   renderOldReportBreakdown('oldReportExpenseCategories', data.expenseCategoryTotals, true);
 
   document.getElementById('oldReportCollectionsBody').innerHTML = (data.collections || []).length
-    ? data.collections.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.receiptNumber)}</td><td style="padding:10px;">${escapeHtml(item.studentName)}<br><small>${escapeHtml(item.memberId)}</small></td><td style="padding:10px;text-align:center;">${escapeHtml(item.seatNumber)}</td><td style="padding:10px;">${escapeHtml(item.paymentType)}</td><td style="padding:10px;">${escapeHtml(item.paymentMode)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.totalAmount)}</td></tr>`).join('')
-    : '<tr><td colspan="7" style="padding:24px;text-align:center;color:#6b7280;">No collections found for this period.</td></tr>';
+    ? data.collections.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.receiptNumber)}</td><td style="padding:10px;">${escapeHtml(item.studentName)}<br><small>${escapeHtml(item.memberId)}</small></td><td style="padding:10px;text-align:center;">${escapeHtml(item.seatNumber)}</td><td style="padding:10px;">${escapeHtml(item.paymentType)}</td><td style="padding:10px;">${escapeHtml(item.paymentMode)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.incomeAmount)}</td><td style="padding:10px;text-align:right;">${formatCurrency(item.depositAmount)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.totalAmount)}</td></tr>`).join('')
+    : '<tr><td colspan="9" style="padding:24px;text-align:center;color:#6b7280;">No receipts found for this period.</td></tr>';
+  const depositActivity = data.depositTransactions || [];
+  document.getElementById('oldReportDepositsBody').innerHTML = depositActivity.length
+    ? depositActivity.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.voucherNumber)}</td><td style="padding:10px;">${escapeHtml(item.studentName)}<br><small>${escapeHtml(item.memberId)}</small></td><td style="padding:10px;text-align:center;">${escapeHtml(item.seatNumber)}</td><td style="padding:10px;">${escapeHtml(item.transactionType)}</td><td style="padding:10px;">${escapeHtml(item.paymentMode)}</td><td style="padding:10px;">${escapeHtml(item.referenceNumber)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.amount)}</td></tr>`).join('')
+    : '<tr><td colspan="8" style="padding:24px;text-align:center;color:#6b7280;">No deposit transactions found for this period.</td></tr>';
   document.getElementById('oldReportExpensesBody').innerHTML = (data.expenses || []).length
     ? data.expenses.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.expenseId)}</td><td style="padding:10px;">${escapeHtml(item.category)}</td><td style="padding:10px;">${escapeHtml(item.description)}</td><td style="padding:10px;">${escapeHtml(item.paymentMode)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.amount)}</td></tr>`).join('')
     : '<tr><td colspan="6" style="padding:24px;text-align:center;color:#6b7280;">No expenses found for this period.</td></tr>';
@@ -7456,11 +7527,15 @@ function exportOldReportCsv() {
   const rows = [
     ['WAYFORWARD STUDY CENTRE - REPORT'],
     ['Period', `${latestOldReportData.period.fromDate} to ${latestOldReportData.period.toDate}`],
-    ['Collections', latestOldReportData.financial.collectionTotal],
+    ['Fee and Other Receipts (excluding refundable deposits)', latestOldReportData.financial.collectionTotal],
     ['Expenses', latestOldReportData.financial.expenseTotal],
-    ['Net Income', latestOldReportData.financial.netIncome], [],
-    ['Date', 'Receipt', 'Member ID', 'Student', 'Seat', 'Type', 'Mode', 'Amount'],
-    ...(latestOldReportData.collections || []).map(item => [item.date, item.receiptNumber, item.memberId, item.studentName, item.seatNumber, item.paymentType, item.paymentMode, item.totalAmount])
+    ['Operating Cash Surplus', latestOldReportData.financial.netIncome],
+    ['Deposit Receipts', latestOldReportData.financial.depositCollectionTotal],
+    ['Deposit Returns', latestOldReportData.financial.depositRefundTotal], [],
+    ['Date', 'Receipt', 'Member ID', 'Student', 'Seat', 'Type', 'Mode', 'Income', 'Deposit', 'Total Received'],
+    ...(latestOldReportData.collections || []).map(item => [item.date, item.receiptNumber, item.memberId, item.studentName, item.seatNumber, item.paymentType, item.paymentMode, item.incomeAmount, item.depositAmount, item.totalAmount]),
+    [], ['DEPOSIT RETURNS'], ['Date', 'Voucher', 'Member ID', 'Student', 'Seat', 'Type', 'Mode', 'Reference', 'Amount'],
+    ...(latestOldReportData.depositTransactions || []).map(item => [item.date, item.voucherNumber, item.memberId, item.studentName, item.seatNumber, item.transactionType, item.paymentMode, item.referenceNumber, item.amount])
   ];
   const blob = new Blob(['\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8;'});
   const link = document.createElement('a');
@@ -7559,6 +7634,9 @@ function renderReports(data) {
         <td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.incomeAmount)}</td><td style="padding:10px;text-align:right;">${formatCurrency(item.depositAmount)}</td>
       </tr>`).join('')
     : '<tr><td colspan="7" style="padding:24px;text-align:center;color:#6b7280;">No collections found for this period.</td></tr>';
+  document.getElementById('reportDepositTransactionsBody').innerHTML = (data.depositTransactions || []).length
+    ? data.depositTransactions.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.voucherNumber)}</td><td style="padding:10px;">${escapeHtml(item.studentName)}<br><small>${escapeHtml(item.memberId)}</small></td><td style="padding:10px;text-align:center;">${escapeHtml(item.seatNumber)}</td><td style="padding:10px;">${escapeHtml(item.transactionType)}</td><td style="padding:10px;">${escapeHtml(item.paymentMode)}</td><td style="padding:10px;">${escapeHtml(item.referenceNumber)}</td><td style="padding:10px;text-align:right;font-weight:700;">${formatCurrency(item.amount)}</td></tr>`).join('')
+    : '<tr><td colspan="8" style="padding:24px;text-align:center;color:#6b7280;">No deposit transactions found for this period.</td></tr>';
   document.getElementById('reportExpensesBody').innerHTML = data.expenses.length
     ? data.expenses.map(item => `<tr style="border-top:1px solid #e5e7eb;">
         <td style="padding:10px;">${escapeHtml(item.date)}</td><td style="padding:10px;">${escapeHtml(item.expenseId)}</td>
@@ -7584,19 +7662,21 @@ function exportReportExcel() {
     ['Period', `${latestReportData.period.fromDate} to ${latestReportData.period.toDate}`], [],
     ['FINANCIAL SUMMARY'], ['Subscription Income', latestReportData.financial.subscriptionTotal],
     ['Daily Walk-in Income', latestReportData.financial.dailyWalkInTotal],
-    ['Other Income', latestReportData.financial.otherCollectionTotal],
-    ['Total Income', latestReportData.financial.incomeTotal],
+    ['Other Receipts', latestReportData.financial.otherCollectionTotal],
+    ['Operating Receipts (excluding refundable deposits)', latestReportData.financial.incomeTotal],
     ['Deposits Received', latestReportData.financial.depositCollectionTotal],
     ['Expenses', latestReportData.financial.expenseTotal],
     ['Deposit Refunds', latestReportData.financial.depositRefundTotal],
-    ['Net Operating Surplus', latestReportData.financial.netOperatingSurplus],
+    ['Operating Cash Surplus', latestReportData.financial.netOperatingSurplus],
     ['Net Cash Movement', latestReportData.financial.netCashMovement], [],
-    ['MONTH-WISE REPORT'], ['Month', 'Subscription', 'Daily', 'Other Income', 'Total Income', 'Deposits', 'Expenses', 'Deposit Refunds', 'Net Surplus', 'Net Cash'],
+    ['MONTH-WISE REPORT'], ['Month', 'Subscription Receipts', 'Daily Receipts', 'Other Receipts', 'Operating Receipts', 'Deposits Received', 'Expenses', 'Deposit Returns', 'Operating Cash Surplus', 'Net Cash Movement'],
     ...latestReportData.monthWise.map(item => [item.monthLabel, item.subscriptionIncome, item.dailyIncome, item.otherIncome, item.totalIncome, item.depositReceived, item.expenseTotal, item.depositRefunded, item.netOperatingSurplus, item.netCashMovement]), [],
-    ['BRANCH-WISE CONSOLIDATED REPORT'], ['Branch', 'Subscription', 'Daily', 'Other Income', 'Total Income', 'Deposits', 'Expenses', 'Deposit Refunds', 'Net Surplus', 'Net Cash'],
+    ['BRANCH-WISE CONSOLIDATED REPORT'], ['Branch', 'Subscription Receipts', 'Daily Receipts', 'Other Receipts', 'Operating Receipts', 'Deposits Received', 'Expenses', 'Deposit Returns', 'Operating Cash Surplus', 'Net Cash Movement'],
     ...latestReportData.branchWise.map(item => [item.branchName, item.subscriptionIncome, item.dailyIncome, item.otherIncome, item.totalIncome, item.depositReceived, item.expenseTotal, item.depositRefunded, item.netOperatingSurplus, item.netCashMovement]), [],
     ['INCOME / RECEIPT DETAILS'], ['Date', 'Receipt', 'Member ID', 'Student Name', 'Seat', 'Payment Type', 'Income', 'Deposit', 'Total'],
     ...latestReportData.collections.map(item => [item.date, item.receiptNumber, item.memberId, item.studentName, item.seatNumber, item.paymentType, item.incomeAmount, item.depositAmount, item.totalAmount]),
+    [], ['DEPOSIT COLLECTION / RETURN DETAILS'], ['Date', 'Voucher', 'Member ID', 'Student Name', 'Seat', 'Transaction', 'Mode', 'Reference', 'Amount'],
+    ...latestReportData.depositTransactions.map(item => [item.date, item.voucherNumber, item.memberId, item.studentName, item.seatNumber, item.transactionType, item.paymentMode, item.referenceNumber, item.amount]),
     [], ['EXPENSE DETAILS'], ['Date', 'Expense ID', 'Category', 'Description', 'Mode', 'Amount'],
     ...latestReportData.expenses.map(item => [item.date, item.expenseId, item.category, item.description, item.paymentMode, item.amount])
   ];
