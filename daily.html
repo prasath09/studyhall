@@ -28,6 +28,7 @@
       <div class="field"><label for="mobileNumber">Mobile Number <span class="required">*</span></label><input id="mobileNumber" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required></div>
       <div class="field"><label for="aadhaarNumber">Aadhaar Number <span class="required">*</span></label><input id="aadhaarNumber" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="12-digit Aadhaar number" required></div>
       <div class="field"><label for="aadhaarDocument">Upload Aadhaar Document <span style="font-weight:400;color:#64748b">(optional)</span></label><input id="aadhaarDocument" type="file" accept="application/pdf,image/jpeg,image/png"><small>PDF, JPG or PNG; maximum 5 MB.</small></div>
+      <div class="field"><label style="display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.5;"><input id="whatsappOptIn" type="checkbox" style="margin-top:3px;">I agree to receive daily walk-in and account service updates from Wayforward Study Centre through WhatsApp. I can reply STOP to opt out.</label></div>
       <div class="actions"><button id="submitButton" type="submit">Submit Daily Application</button></div>
       <div id="message" class="message"></div>
     </form>
@@ -63,7 +64,7 @@
           showMessage(response.message + ' Application ID: ' + response.applicationId, true);
           document.getElementById('dailyForm').reset();
         }).withFailureHandler(error => { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error?.message || 'Unable to submit.', false); })
-          .submitDailyWalkIn({ branchId: document.getElementById('branchId').value, studentName: document.getElementById('studentName').value, mobileNumber: document.getElementById('mobileNumber').value, aadhaarNumber: document.getElementById('aadhaarNumber').value, aadhaarDocument: documentData });
+          .submitDailyWalkIn({ branchId: document.getElementById('branchId').value, studentName: document.getElementById('studentName').value, mobileNumber: document.getElementById('mobileNumber').value, aadhaarNumber: document.getElementById('aadhaarNumber').value, aadhaarDocument: documentData, whatsappOptIn: document.getElementById('whatsappOptIn').checked });
       } catch (error) { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error.message, false); }
     }
     function showMessage(text, success) { const box = document.getElementById('message'); box.style.display = 'block'; box.style.background = success ? '#dcfce7' : '#fee2e2'; box.style.color = success ? '#166534' : '#991b1b'; box.textContent = text; }

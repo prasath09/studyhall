@@ -772,6 +772,11 @@
               </span>
             </label>
 
+            <label style="display:flex;align-items:flex-start;gap:9px;margin:12px 0;color:#475569;font-size:13px;line-height:1.5;">
+              <input id="whatsappOptIn" type="checkbox" style="margin-top:3px;">
+              <span>I agree to receive registration, payment, renewal and account service updates from Wayforward Study Centre through WhatsApp. I can reply STOP to opt out.</span>
+            </label>
+
             <div class="action-bar">
               <button
                 type="button"
@@ -945,6 +950,7 @@
         aadhaarNumber: document.getElementById('aadhaarNumber').value,
         qualification: document.getElementById('qualification').value,
         referralSource: document.getElementById('referralSource').value,
+        whatsappOptIn: document.getElementById('whatsappOptIn').checked,
         studentPhoto: getStudentPhotoData()
     };
 

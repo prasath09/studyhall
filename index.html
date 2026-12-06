@@ -935,6 +935,9 @@
       <button class="sidebar-link" data-view="reminders" onclick="openAdminView('reminders', this)">
         <span class="sidebar-icon">◷</span><span>Fee Reminders</span>
       </button>
+      <button class="sidebar-link" data-view="whatsapp" onclick="openAdminView('whatsapp', this)">
+        <span class="sidebar-icon">◉</span><span>WhatsApp Centre</span>
+      </button>
       <div class="sidebar-label">Administration</div>
       <button class="sidebar-link" data-view="reports" onclick="openAdminView('reports', this)">
         <span class="sidebar-icon">▤</span><span>Reports</span>
@@ -1010,13 +1013,17 @@
           <h2>Fee Reminder Queue</h2>
           <p>
             Daily reminder queue for expiring and overdue subscriptions.
-            Open a prefilled WhatsApp message, then record whether it was sent.
+            Send approved WhatsApp templates to opted-in members, or open a prefilled staff message.
           </p>
         </div>
         <div class="responsive-actions">
           <button type="button" class="refresh-button"
             style="background:#0f766e;" onclick="generateFeeReminders()">
             Generate Now
+          </button>
+          <button type="button" class="refresh-button"
+            style="background:#15803d;" onclick="sendQueuedFeeWhatsApp()">
+            Send Queued via WhatsApp API
           </button>
           <button type="button" class="refresh-button"
             style="background:#475569;" onclick="loadFeeReminders()">
@@ -1041,6 +1048,7 @@
             <option value="All">All Statuses</option>
             <option value="Queued">Queued</option>
             <option value="Sent Manually">Sent Manually</option>
+            <option value="Sent by WhatsApp API">Sent by WhatsApp API</option>
             <option value="Skipped">Skipped</option>
             <option value="Failed">Failed</option>
           </select>
@@ -1065,6 +1073,22 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section class="section admin-view" data-admin-view="whatsapp" id="whatsappCentreSection" style="margin-bottom:22px;" hidden>
+      <div class="section-header">
+        <div><h2>WhatsApp Centre</h2><p>Cloud API configuration, consent totals, message delivery states and inbound renewal replies.</p></div>
+        <div class="responsive-actions"><button type="button" class="refresh-button" style="background:#15803d;" onclick="loadWhatsAppCentre()">Refresh</button></div>
+      </div>
+      <div style="padding:18px;">
+        <div id="whatsappCentreStatus" style="padding:13px;border-radius:8px;background:#eff6ff;color:#1d4ed8;margin-bottom:12px;">Loading WhatsApp status...</div>
+        <div id="whatsappCentreConfig" class="summary-grid" style="margin-bottom:15px;"></div>
+        <div style="padding:12px;border-radius:8px;background:#f8fafc;margin-bottom:15px;"><strong>Webhook callback:</strong> <code id="whatsappWebhookUrl"></code><br><small>In Meta Developer settings, subscribe the WhatsApp Business Account to the <code>messages</code> webhook field. Keep the verify token and app secret private.</small></div>
+        <div class="mobile-scroll"><table style="width:100%;min-width:950px;border-collapse:collapse;">
+          <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Time</th><th style="padding:10px;text-align:left;">Direction</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Event</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Status</th><th style="padding:10px;text-align:left;">Message ID</th></tr></thead>
+          <tbody id="whatsappCentreLogs"><tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Loading WhatsApp messages...</td></tr></tbody>
+        </table></div>
       </div>
     </section>
 
@@ -2531,6 +2555,7 @@
         renewals: ['Renewals & Expiry', 'Renewal intent, dues and expired memberships'],
         expenses: ['Expense Management', 'Record and review branch expenses'],
         reminders: ['Fee Reminders', 'Expiring and overdue subscription follow-up'],
+        whatsapp: ['WhatsApp Centre', 'Consent-aware client notifications and delivery status'],
         reports: ['Reports', 'Financial and operational reports for the selected branch'],
         accounts: ['Accounts', 'Income, expenses, deposits and consolidated reports'],
         backup: ['Backup & Restore', 'Protect and restore application data']
@@ -2555,6 +2580,7 @@
       if (viewName === 'registrations') loadPendingRegistrations();
       if (viewName === 'members') loadMembers();
       if (viewName === 'reminders') loadFeeReminders();
+      if (viewName === 'whatsapp') loadWhatsAppCentre();
       if (viewName === 'payments') loadPaymentModule();
       if (viewName === 'paymentReceipts') loadPendingPaymentReceipts();
       if (viewName === 'deposits') loadDepositModule();
@@ -3489,6 +3515,7 @@ function openRegistrationModal(applicationId) {
       gap:10px;
       margin-top:22px;
     ">
+      <button type="button" onclick="openRegistrationWhatsApp()" style="border:0;border-radius:8px;padding:11px 14px;background:#16a34a;color:white;font-weight:700;cursor:pointer;">Open WhatsApp Chat</button>
       <button
         type="button"
         onclick="rejectSelectedRegistration()"
@@ -3966,6 +3993,15 @@ function rejectSelectedRegistration() {
     });
 }
 
+function openRegistrationWhatsApp() {
+  if (!selectedRegistration) return;
+  let phone = String(selectedRegistration.mobileNumber || '').replace(/\D/g, '');
+  if (phone.length === 10) phone = `91${phone}`;
+  if (phone.length < 10) return showApprovalError('This applicant does not have a valid WhatsApp number.');
+  const text = `Hello ${selectedRegistration.studentName}, we are reviewing your Wayforward Study Centre registration ${selectedRegistration.applicationId}. Please reply here if you have any questions.`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
 
 function showApprovalError(message) {
   const errorBox =
@@ -4302,6 +4338,8 @@ function openMemberModal(memberId) {
     Payment History
   </button>
 
+  <button type="button" onclick="openMemberWhatsApp()" style="border:0;border-radius:8px;padding:12px 15px;background:#16a34a;color:white;font-weight:700;cursor:pointer;">Open WhatsApp Chat</button>
+
   <button
     type="button"
     onclick="printSelectedMemberApplication()"
@@ -4456,6 +4494,15 @@ function openMemberModal(memberId) {
   document
     .getElementById('memberModal')
     .classList.add('active');
+}
+
+function openMemberWhatsApp() {
+  if (!selectedMember) return;
+  let phone = String(selectedMember.mobileNumber || '').replace(/\D/g, '');
+  if (phone.length === 10) phone = `91${phone}`;
+  if (phone.length < 10) return showError('This member does not have a valid WhatsApp number.');
+  const text = `Hello ${selectedMember.studentName}, this is Wayforward Study Centre. Your membership / payment details are available if you need assistance.`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 
@@ -7178,7 +7225,8 @@ function renderRenewalIntents() {
       </td>
       <td style="padding:11px;">${escapeHtml(item.paymentStatus || 'Pending')}</td>
       <td style="padding:11px;text-align:center;white-space:nowrap;">
-        <button type="button" onclick="openRenewalIntentWhatsApp('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#15803d;color:white;font-weight:700;cursor:pointer;margin:2px;">WhatsApp</button>
+        <button type="button" onclick="openRenewalIntentWhatsApp('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#15803d;color:white;font-weight:700;cursor:pointer;margin:2px;">Open WhatsApp</button>
+        <button type="button" onclick="sendRenewalIntentWhatsAppApi('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#7c3aed;color:white;font-weight:700;cursor:pointer;margin:2px;">Send Template</button>
         <button type="button" onclick="openRenewalIntentModal('${escapeHtml(item.requestId)}')" style="border:0;border-radius:7px;padding:8px 10px;background:#7c3aed;color:white;font-weight:700;cursor:pointer;margin:2px;">Update</button>
       </td>
     </tr>
@@ -7204,6 +7252,14 @@ function openRenewalIntentWhatsApp(requestId) {
   if (phone.length < 10) return showError('This member does not have a valid mobile number.');
   const text = `Hello ${item.studentName}, your Wayforward Study Centre membership is due for renewal for ${item.renewalMonthLabel}. The monthly fee is ${formatCurrency(item.monthlyFee)}. Please reply YES if you wish to renew or NO if you do not wish to continue.`;
   window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+function sendRenewalIntentWhatsAppApi(requestId) {
+  if (!window.confirm('Send the approved renewal template to this member now? The member must have opted in to WhatsApp updates.')) return;
+  google.script.run.withSuccessHandler(result => {
+    window.alert(result?.success ? 'WhatsApp message accepted by Meta.' : `Message not sent: ${result?.status || result?.error || 'check WhatsApp Centre'}`);
+    loadWhatsAppCentre();
+  }).withFailureHandler(handleServerFailure).sendRenewalIntentWhatsApp(requestId);
 }
 
 function openRenewalIntentModal(requestId) {
@@ -7945,6 +8001,8 @@ function loadFeeReminders() {
             <td style="padding:10px;text-align:center;">
               <button type="button" class="refresh-button" style="background:#15803d;margin:2px;"
                 onclick="openFeeReminderWhatsApp('${escapeHtml(item.reminderId)}')">WhatsApp</button>
+              <button type="button" class="refresh-button" style="background:#7c3aed;margin:2px;"
+                onclick="sendOneFeeReminderWhatsApp('${escapeHtml(item.reminderId)}')">Send API</button>
               <button type="button" class="refresh-button" style="background:#475569;margin:2px;"
                 onclick="updateReminderById('${escapeHtml(item.reminderId)}')">Update</button>
             </td>
@@ -7956,6 +8014,51 @@ function loadFeeReminders() {
       currentBranchId,
       document.getElementById('feeReminderStatusFilter')?.value || 'All'
     );
+}
+
+function sendQueuedFeeWhatsApp() {
+  if (!currentBranchId) return;
+  const queued = Object.values(feeReminderItems || {}).filter(item => item.deliveryStatus === 'Queued').length;
+  if (!queued) return window.alert('There are no queued reminders for this branch. Generate or refresh the reminder list first.');
+  if (!window.confirm(`Send WhatsApp reminders to opted-in contacts in the queue? Up to 50 messages will be processed in this batch. Current queued count: ${queued}.`)) return;
+  google.script.run.withSuccessHandler(result => {
+    window.alert(`${result?.sentCount || 0} accepted by Meta out of ${result?.attemptedCount || 0} attempted. Non-opted-in contacts are skipped.`);
+    loadFeeReminders(); loadWhatsAppCentre();
+  }).withFailureHandler(handleServerFailure).sendQueuedFeeReminderWhatsApp(currentBranchId);
+}
+
+function sendOneFeeReminderWhatsApp(reminderId) {
+  if (!window.confirm('Send this approved WhatsApp reminder now? The member must have opted in.')) return;
+  google.script.run.withSuccessHandler(result => {
+    window.alert(result?.success ? 'WhatsApp message accepted by Meta.' : `Message not sent: ${result?.status || result?.error || 'check WhatsApp Centre'}`);
+    loadFeeReminders(); loadWhatsAppCentre();
+  }).withFailureHandler(handleServerFailure).sendFeeReminderWhatsApp(reminderId);
+}
+
+function loadWhatsAppCentre() {
+  google.script.run.withSuccessHandler(response => {
+    if (!response?.success) return showError(response?.message || 'Unable to load WhatsApp Centre.');
+    const cfg = response.config || {};
+    const status = document.getElementById('whatsappCentreStatus');
+    status.style.background = response.configured ? '#dcfce7' : '#fef3c7';
+    status.style.color = response.configured ? '#166534' : '#92400e';
+    status.textContent = response.configured ? 'WhatsApp Cloud API configuration is complete. Sends still require an approved template and recorded consent.' : 'WhatsApp sending is not fully configured. Add the required WhatsApp environment variables in the Node host; no messages will be sent until then.';
+    const cards = [
+      ['Cloud API', cfg.accessToken && cfg.phoneNumberId ? 'Configured' : 'Missing settings'],
+      ['Phone Number ID', cfg.phoneNumberId || 'Missing'],
+      ['WhatsApp Business Account ID', cfg.businessAccountId || 'Missing'],
+      ['Webhook security', cfg.verifyToken && cfg.appSecret ? 'Configured' : 'Missing settings'],
+      ['Service template', cfg.template || 'Not configured'],
+      ['Opted in', response.contacts?.optedIn || 0],
+      ['Opted out', response.contacts?.optedOut || 0]
+    ];
+    document.getElementById('whatsappCentreConfig').innerHTML = cards.map(([label,value]) => `<div class="summary-card"><div class="label">${escapeHtml(label)}</div><div class="value" style="font-size:18px;">${escapeHtml(value)}</div></div>`).join('');
+    const apiBase = String(window.STUDYHALL_API_BASE || '').replace(/\/$/, '');
+    document.getElementById('whatsappWebhookUrl').textContent = `${apiBase}/api/whatsapp/webhook`;
+    document.getElementById('whatsappCentreLogs').innerHTML = (response.logs || []).length
+      ? response.logs.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.direction)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.eventKey)}</td><td style="padding:9px;max-width:360px;white-space:normal;">${escapeHtml(item.messageText)}</td><td style="padding:9px;">${escapeHtml(item.status)}</td><td style="padding:9px;">${escapeHtml(item.providerMessageId)}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp messages recorded yet.</td></tr>';
+  }).withFailureHandler(handleServerFailure).getWhatsAppCenterData();
 }
 
 function updateReminderById(reminderId) {

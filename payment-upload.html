@@ -56,6 +56,7 @@
           <div class="grid">
             <div class="group full"><label for="receiptImage">Payment Receipt Image <span class="required">*</span></label><div class="upload"><img id="preview" class="preview" alt="Receipt preview"><div id="placeholder" class="placeholder">Receipt image preview</div><div class="upload-picker"><input id="receiptImage" type="file" accept="image/jpeg,image/png,image/webp" required onchange="previewReceipt(event)"><div class="help">Choose an image from your phone or take a clear photo. JPG, PNG or WEBP only. Maximum size: 5 MB.</div></div></div></div>
           </div>
+          <div class="group" style="margin-top:12px;"><label style="display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.5;"><input id="whatsappOptIn" type="checkbox" style="margin-top:3px;">I agree to receive payment verification and account service updates from Wayforward Study Centre through WhatsApp. I can reply STOP to opt out.</label></div>
           <div class="actions"><button type="button" class="button secondary" onclick="resetForm()">Clear</button><button id="submitButton" type="submit" class="button primary">Send Receipt</button></div>
         </form>
       </div>
@@ -120,6 +121,7 @@
         branchId: document.getElementById('branchId').value,
         seatNumber: document.getElementById('seatNumber').value,
         feeMonth: document.getElementById('feeMonth').value,
+        whatsappOptIn: document.getElementById('whatsappOptIn').checked,
         receiptImage: { fileName: file.name, mimeType: file.type, dataUrl: receiptDataUrl }
       };
       setSubmitting(true);
