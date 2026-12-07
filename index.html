@@ -896,7 +896,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.0 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.1 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -5691,6 +5691,7 @@ function renderReceipt(response) {
   }
 
   const receipt = response.receipt;
+  if (String(receipt.receiptNumber) !== String(currentReceiptNumber)) return;
 
   container.innerHTML = `
     <div class="receipt-actions">
@@ -5709,6 +5710,8 @@ function renderReceipt(response) {
       >
         Print / Save as PDF
       </button>
+      <button type="button" id="receiptWhatsAppSend" onclick="sendCurrentReceiptWhatsApp()" style="border:0;border-radius:8px;padding:11px 18px;background:#15803d;color:white;font-weight:700;cursor:pointer">Send via WhatsApp</button>
+      <span id="receiptWhatsAppStatus" role="status" style="font-size:12px;align-self:center"></span>
 
       <button
         type="button"
