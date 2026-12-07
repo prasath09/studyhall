@@ -886,6 +886,7 @@
 }
   </style>
 
+  <link rel="stylesheet" href="./admission.css">
   <script src="./api-config.js"></script>
   <script src="./api-client.js"></script>
 </head>
@@ -895,7 +896,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">DEPOSIT MODULE V5</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.14.1 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -1078,7 +1079,7 @@
 
     <section class="section admin-view" data-admin-view="whatsapp" id="whatsappCentreSection" style="margin-bottom:22px;" hidden>
       <div class="section-header">
-        <div><h2>WhatsApp Centre</h2><p>Cloud API configuration, consent totals, message delivery states and inbound renewal replies.</p></div>
+        <div><h2>WhatsApp Centre</h2><p>Cloud API configuration, consent, delivery status, renewal replies, and walk-in enquiries.</p></div>
         <div class="responsive-actions"><button type="button" class="refresh-button" style="background:#15803d;" onclick="loadWhatsAppCentre()">Refresh</button></div>
       </div>
       <div style="padding:18px;">
@@ -1088,6 +1089,11 @@
         <div class="mobile-scroll"><table style="width:100%;min-width:950px;border-collapse:collapse;">
           <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Time</th><th style="padding:10px;text-align:left;">Direction</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Event</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Status</th><th style="padding:10px;text-align:left;">Message ID</th></tr></thead>
           <tbody id="whatsappCentreLogs"><tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Loading WhatsApp messages...</td></tr></tbody>
+        </table></div>
+        <h3 style="margin:24px 0 10px;">Walk-in Enquiries</h3>
+        <div class="mobile-scroll"><table style="width:100%;min-width:800px;border-collapse:collapse;">
+          <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Received</th><th style="padding:10px;text-align:left;">Enquiry ID</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Branch</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Action</th></tr></thead>
+          <tbody id="whatsappEnquiries"><tr><td colspan="6" style="padding:20px;text-align:center;color:#64748b;">Loading enquiries...</td></tr></tbody>
         </table></div>
       </div>
     </section>
@@ -1271,13 +1277,14 @@
   </div>
 </section>
 
-<section
-  class="section"
-  style="margin-bottom:22px;"
->
-  <div class="section-header">
-    <div>
-      <h2>Pending Registrations</h2>
+<section class="section admin-view" data-admin-view="waRegistrations" hidden>
+<div id="waRegistrationTabs" class="wa-tabs"><button onclick="openAdminView('registrations')">New Applications</button><button class="wa-active" onclick="openAdminView('waRegistrations')">WhatsApp Registration</button><button onclick="openAdminView('studentDocuments')">Student Documents</button></div>
+<div class="section-header"><div><h2>WhatsApp Registration</h2><p>Approve seat requests, verify UPI receipts and issue registration forms.</p></div><button class="refresh-button" onclick="loadWaAdmissions()">Refresh</button></div>
+<div class="wa-content"><div id="waNotice" class="wa-info" hidden></div><div id="waCounts" class="wa-counts"></div><div class="wa-filters"><input id="waSearch" placeholder="Search customer, mobile, seat or request ID" oninput="renderWaAdmissions()"><select id="waPreferenceFilter" onchange="renderWaAdmissions()"><option>All</option><option>Fee + Deposit</option><option>Monthly Fee Only</option><option>Partial Payment</option><option>Pay Later</option></select></div><div id="waAdmissionMain" aria-live="polite"></div><details class="wa-log"><summary>WhatsApp message activity</summary><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Request</th><th>Event</th><th>Dispatch status</th><th>Error</th></tr></thead><tbody id="waMessageLog"></tbody></table></div></details></div></section>
+<section class="section admin-view" data-admin-view="studentDocuments" hidden><div class="wa-tabs"><button onclick="openAdminView('registrations')">New Applications</button><button onclick="openAdminView('waRegistrations')">WhatsApp Registration</button><button class="wa-active" onclick="openAdminView('studentDocuments')">Student Documents</button></div><div class="section-header"><div><h2>Student Documents</h2><p>Collect and verify student photographs and identity proof. Daily reminders are sent for outstanding documents.</p></div><button class="refresh-button" onclick="loadWaDocuments()">Refresh</button></div><div class="wa-content"><div id="waDocNotice" class="wa-info" hidden></div><div id="waDocCounts" class="wa-counts"></div><details class="wa-log" style="margin-bottom:16px;"><summary>Daily reminder settings</summary><div id="waDocSettings"></div></details><div class="wa-filters"><input id="waDocSearch" placeholder="Search student, seat or mobile" oninput="renderWaDocuments()"></div><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Student</th><th>Seat</th><th>Photograph</th><th>ID proof</th><th>Reminder status</th><th>Action</th></tr></thead><tbody id="waDocTable"></tbody></table></div><details class="wa-log"><summary>Reminder and document message history</summary><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Member</th><th>Event</th><th>Dispatch status</th><th>Last update</th></tr></thead><tbody id="waDocLogs"></tbody></table></div></details></div></section>
+<section class="section" style="margin-bottom:22px;">
+  <div class="wa-tabs"><button class="wa-active" onclick="openAdminView('registrations')">New Applications</button><button onclick="openAdminView('waRegistrations')">WhatsApp Registration</button><button onclick="openAdminView('studentDocuments')">Student Documents</button></div>
+  <div class="section-header"><div><h2>Pending Registrations</h2>
       <p>
         Verify applications and manually allocate seats.
       </p>
@@ -2547,6 +2554,8 @@
         dashboard: ['Dashboard', 'Branch overview and quick actions'],
         seats: ['Seat Layout', 'Availability and occupied-seat details'],
         registrations: ['Pending Registrations', 'Review and approve new applications'],
+        waRegistrations: ['WhatsApp Registration','Review requests and verify receipts'],
+        studentDocuments: ['Student Documents','Review photographs and identity proof'],
         payments: ['Payments', 'Month-wise fee collection and payment tracking'],
         paymentReceipts: ['Payment Receipts', 'Verify uploaded receipts before marking members as paid'],
         daily: ['Daily Walk-ins', 'Separate review for daily-basis students'],
@@ -2570,7 +2579,7 @@
       });
 
       let activeLink = clickedLink;
-      if (!activeLink) activeLink = document.querySelector(`.sidebar-link[data-view="${viewName}"]`);
+      if (!activeLink) activeLink = document.querySelector(`.sidebar-link[data-view="${['waRegistrations','studentDocuments'].includes(viewName)?'registrations':viewName}"]`);
       if (activeLink) activeLink.classList.add('active');
 
       const pageDetails = titles[viewName] || titles.dashboard;
@@ -2578,6 +2587,8 @@
       setText('pageSubtitle', pageDetails[1]);
 
       if (viewName === 'registrations') loadPendingRegistrations();
+      if(viewName==='waRegistrations')loadWaAdmissions();
+      if(viewName==='studentDocuments')loadWaDocuments();
       if (viewName === 'members') loadMembers();
       if (viewName === 'reminders') loadFeeReminders();
       if (viewName === 'whatsapp') loadWhatsAppCentre();
@@ -2725,6 +2736,8 @@
       setText('dashboardDepositsDueReturn', formatCurrency(summary.depositsDueForReturn));
 
       renderSeats(response.seats);
+      if(currentAdminView==='waRegistrations')loadWaAdmissions();
+      if(currentAdminView==='studentDocuments')loadWaDocuments();
     }
 
     function renderSeats(seats) {
@@ -3573,6 +3586,7 @@ function openRegistrationModal(applicationId) {
     .getElementById('registrationModal')
     .classList.add('active');
 
+  waConfigureExistingReview(registration);
   updateApprovalProrationPreview();
 }
 
@@ -3751,6 +3765,7 @@ function updateApprovalProrationPreview() {
  * Checks the manually entered seat.
  */
 function checkApprovalSeatAvailability() {
+  if(selectedRegistration?.whatsappAdmission && Number(document.getElementById('approvalSeatNumber').value)===Number(selectedRegistration.whatsappAdmission.held_seat)){document.getElementById('seatAvailabilityMessage').textContent='Reserved for this request';return;}
   const seatNumber =
     Number(
       document.getElementById(
@@ -3853,23 +3868,25 @@ function approveSelectedRegistration() {
     return;
   }
 
-  if (!subscriptionFeeReceivedDate) {
+  if (!selectedRegistration.whatsappAdmission && !subscriptionFeeReceivedDate) {
     showApprovalError(
       'Select the subscription fee received date.'
     );
     return;
   }
 
-  if (!depositReceivedDate) {
+  if (!selectedRegistration.whatsappAdmission && !depositReceivedDate) {
     showApprovalError('Select the deposit received date.');
     return;
   }
 
-  if (!paymentMode) {
+  if (!selectedRegistration.whatsappAdmission && !paymentMode) {
     showApprovalError('Select the payment mode.');
     return;
   }
 
+  const confirmSeatChange=!!selectedRegistration.whatsappAdmission&&Number(seatNumber)!==Number(selectedRegistration.whatsappAdmission.held_seat);
+  if(confirmSeatChange&&!confirm('Allocate a different available seat and release the original held seat?'))return;
   const button =
     document.getElementById(
       'approveRegistrationButton'
@@ -3905,15 +3922,13 @@ function approveSelectedRegistration() {
         `Refundable Deposit: ${formatCurrency(
           response.depositAmount
         )}\n` +
-        `Total Paid: ${formatCurrency(
-          response.totalPaid
-        )}`
+        `Total Paid: ${formatCurrency(response.totalPaid)}`+(response.feeRemaining!==undefined?`\nFee outstanding: ${formatCurrency(response.feeRemaining)}\nDeposit outstanding: ${formatCurrency(response.depositRemaining)}`:'')+(response.whatsappDelivery&&!response.whatsappDelivery.success?'\nDocument message not delivered yet. Reissue it from Student Documents.':'')
       );
 
       closeRegistrationModal();
       loadDashboard();
       loadPendingRegistrations();
-      openReceipt(response.receiptNumber);
+      if(response.receiptNumber)openReceipt(response.receiptNumber);
     })
     .withFailureHandler(error => {
       button.disabled = false;
@@ -3929,6 +3944,7 @@ function approveSelectedRegistration() {
       applicationId:
         selectedRegistration.applicationId,
       seatNumber: seatNumber,
+      confirmSeatChange,
       joiningDate: joiningDate,
       subscriptionFeeReceivedDate:
         subscriptionFeeReceivedDate,
@@ -5963,7 +5979,7 @@ function openDepositManagementModal() {
     '<div style="text-align:center;padding:40px;color:#6b7280;">Loading deposit information...</div>';
   document.getElementById('depositManagementModal').classList.add('active');
   google.script.run
-    .withSuccessHandler(renderDepositManagement)
+    .withSuccessHandler(response=>{if(response?.success&&response.whatsappAdmission&&response.depositRemaining>0&&response.deposit.originalDeposit<=0&&!['Terminated','Left'].includes(response.member.membershipStatus))return renderDepositCollectionForm_(response);renderDepositManagement(response);if(response?.success&&response.whatsappAdmission&&response.depositRemaining>0&&!['Terminated','Left'].includes(response.member.membershipStatus)&&!response.deposit.refundedAmount&&!response.deposit.adjustedAmount&&!response.deposit.forfeitedAmount){const b=document.createElement('button');b.className='refresh-button';b.textContent='Collect outstanding deposit: '+formatCurrency(response.depositRemaining);b.onclick=()=>renderDepositCollectionForm_(response);document.getElementById('depositManagementBody').prepend(b);}})
     .withFailureHandler(handleServerFailure)
     .getMemberDepositData(selectedDepositMember.memberId);
 }
@@ -6339,6 +6355,7 @@ function openDepositModuleMember(memberId) {
         renderDepositCollectionForm_(response);
       } else {
         renderDepositManagement(response);
+        if(response.whatsappAdmission&&response.depositRemaining>0&&!['Terminated','Left'].includes(response.member.membershipStatus)&&!response.deposit.refundedAmount&&!response.deposit.adjustedAmount&&!response.deposit.forfeitedAmount){const topup=document.createElement('button');topup.className='refresh-button';topup.style.marginBottom='12px';topup.textContent='Collect outstanding deposit: '+formatCurrency(response.depositRemaining);topup.onclick=()=>renderDepositCollectionForm_(response);document.getElementById('depositManagementBody').prepend(topup);}
       }
     })
     .withFailureHandler(handleServerFailure)
@@ -6347,14 +6364,14 @@ function openDepositModuleMember(memberId) {
 
 function renderDepositCollectionForm_(response) {
   const member = response.member;
-  const defaultAmount = Number(response.defaultDeposit) || 1000;
+  const defaultAmount = response.whatsappAdmission?Number(response.depositRemaining):Number(response.defaultDeposit)||1000;
   document.getElementById('depositManagementTitle').textContent = `Collect Deposit – ${member.studentName}`;
   document.getElementById('depositManagementBody').innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;">
       ${registrationInformationBox('Member ID', member.memberId)}
       ${registrationInformationBox('Seat Number', member.seatNumber)}
       ${registrationInformationBox('Membership Status', member.membershipStatus)}
-      ${registrationInformationBox('Deposit Status', 'Not Received')}
+      ${registrationInformationBox('Deposit Status', response.deposit?.originalDeposit>0?'Partially received':'Not Received')}
     </div>
     <div style="padding:13px;border-radius:8px;background:#ecfdf5;color:#166534;margin-bottom:16px;font-weight:700;">This collection is recorded separately from monthly subscription income.</div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;">
@@ -6536,7 +6553,7 @@ function lookupNewDepositSeat() {
 function renderSeatBasedDepositCollectionForm_(response) {
   const box = document.getElementById('newDepositMemberDetails');
   const member = response.member || {};
-  const defaultAmount = Number(response.defaultDeposit) || 1000;
+  const defaultAmount = response.whatsappAdmission?Number(response.depositRemaining):Number(response.defaultDeposit)||1000;
 
   box.innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;">
@@ -8058,6 +8075,13 @@ function loadWhatsAppCentre() {
     document.getElementById('whatsappCentreLogs').innerHTML = (response.logs || []).length
       ? response.logs.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.direction)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.eventKey)}</td><td style="padding:9px;max-width:360px;white-space:normal;">${escapeHtml(item.messageText)}</td><td style="padding:9px;">${escapeHtml(item.status)}</td><td style="padding:9px;">${escapeHtml(item.providerMessageId)}</td></tr>`).join('')
       : '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp messages recorded yet.</td></tr>';
+    document.getElementById('whatsappEnquiries').innerHTML = (response.inquiries || []).length
+      ? response.inquiries.map(item => {
+          const phone = String(item.phone || '').replace(/\D/g, '');
+          const message = encodeURIComponent(`Hello ${item.displayName || ''}, regarding your enquiry ${item.inquiryId}. `);
+          return `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.inquiryId)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.branchId)}</td><td style="padding:9px;white-space:normal;">${escapeHtml(item.inquiryText)}</td><td style="padding:9px;"><a href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 10px;border-radius:7px;background:#15803d;color:#fff;text-decoration:none;font-weight:700;">Reply</a></td></tr>`;
+        }).join('')
+      : '<tr><td colspan="6" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp enquiries recorded yet.</td></tr>';
   }).withFailureHandler(handleServerFailure).getWhatsAppCenterData();
 }
 
@@ -8671,6 +8695,8 @@ function submitDailyWalkInReview(applicationId, decision) {
 }
 
   </script>
-
+  <dialog id="waReviewDialog" class="wa-dialog"><div class="wa-dialog-header"><h2 id="waReviewTitle">Review</h2><button type="button" onclick="waClose()" aria-label="Close">×</button></div><div id="waReviewBody" class="wa-dialog-body"></div></dialog>
+  <dialog id="waFileDialog" class="wa-dialog"><div class="wa-dialog-header"><h2>Uploaded document</h2><button type="button" onclick="document.getElementById('waFileDialog').close()" aria-label="Close">×</button></div><div id="waFileContent" class="wa-dialog-body wa-file-preview"></div></dialog>
+  <script src="./admission-admin.js"></script>
 </body>
 </html>

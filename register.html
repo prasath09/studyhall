@@ -424,6 +424,7 @@
     }
   </style>
 
+  <meta name="referrer" content="no-referrer">
   <script src="./api-config.js"></script>
   <script src="./api-client.js"></script>
 </head>
@@ -845,6 +846,21 @@
 
   <script>
     let branchList = [];
+    const waToken=new URLSearchParams(location.hash.slice(1)).get('waToken')||new URLSearchParams(location.search).get('waToken');
+    let waContext=null;
+    async function loadWaContext(){
+      if(!waToken)return;
+      const submit=document.getElementById('submitButton');submit.disabled=true;
+      google.script.run.withSuccessHandler(r=>{
+        if(!r?.success){showError(r?.message||'Invalid registration link');return;}
+        waContext=r;const branch=document.getElementById('branchId'),mobile=document.getElementById('mobileNumber'),joining=document.getElementById('preferredJoiningDate');
+        branch.value=r.branchId;branch.disabled=true;mobile.value=r.mobile;mobile.readOnly=true;joining.min='';joining.value=r.joiningDate;joining.readOnly=true;
+        const aadhaar=document.getElementById('aadhaarNumber');aadhaar.required=false;aadhaar.value='';aadhaar.closest('.form-group').hidden=true;
+        const photo=document.getElementById('studentPhoto');photo.closest('.form-group').hidden=true;
+        const info=document.createElement('div');info.style.cssText='background:#eaf3ff;border:1px solid #b5d3ff;border-radius:9px;padding:14px;margin:12px 0;color:#1f4e78';info.textContent=`WhatsApp registration · Preferred seats: ${r.preferences||'Any'} · Seat ${r.heldSeat} held pending final approval. Verified fee ₹${r.feePaid} / ₹${r.feeDue}; verified deposit ₹${r.depositPaid} / ₹${r.depositDue}. Photograph and identity proof will be requested after admission.`;document.getElementById('registrationForm').prepend(info);
+        updateBranchFeeInformation();submit.disabled=false;
+      }).withFailureHandler(e=>showError(e.message)).getWaRegistrationContext(waToken);
+    }
 
     document.addEventListener(
       'DOMContentLoaded',
@@ -853,6 +869,7 @@
 
     function initialiseRegistrationForm() {
       setMinimumJoiningDate();
+      if(waToken)document.getElementById('submitButton').disabled=true;
 
       google.script.run
         .withSuccessHandler(handleRegistrationFormData)
@@ -889,7 +906,13 @@
         branchSelect.appendChild(option);
       });
 
+      const requestedBranchId = new URLSearchParams(window.location.search).get('branchId');
+      if (requestedBranchId && branchList.some(branch => branch.branchId === requestedBranchId)) {
+        branchSelect.value = requestedBranchId;
+      }
+
       updateBranchFeeInformation();
+      if(waToken)loadWaContext();
     }
 
     function updateBranchFeeInformation() {
@@ -929,6 +952,7 @@
       event.preventDefault();
       hideMessage();
 
+      if(waToken&&!waContext){showError('Registration link is not ready. Contact the branch.');return;}
       const form =
         document.getElementById('registrationForm');
 
@@ -937,6 +961,7 @@
         return;
       }
     const formData = {
+        waToken:waToken||undefined,
         branchId: document.getElementById('branchId').value,
         studentName: document.getElementById('studentName').value,
         fatherName: document.getElementById('fatherName').value,
@@ -951,7 +976,7 @@
         qualification: document.getElementById('qualification').value,
         referralSource: document.getElementById('referralSource').value,
         whatsappOptIn: document.getElementById('whatsappOptIn').checked,
-        studentPhoto: getStudentPhotoData()
+        studentPhoto: waToken?null:getStudentPhotoData()
     };
 
       setSubmittingState(true);
@@ -1085,6 +1110,7 @@
     }
 
     function submitAnotherRegistration() {
+      if(waToken){showError('This registration link has already been used.');return;}
       document.getElementById(
         'successPanel'
       ).style.display = 'none';

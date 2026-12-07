@@ -41,6 +41,8 @@
         document.getElementById('feeBox').textContent = 'Daily fee: ₹' + Number(response.dailyFee || 75).toLocaleString('en-IN');
         const select = document.getElementById('branchId');
         (response.branches || []).forEach(branch => { const option = document.createElement('option'); option.value = branch.branchId; option.textContent = branch.branchName; select.appendChild(option); });
+        const requestedBranchId = new URLSearchParams(window.location.search).get('branchId');
+        if (requestedBranchId && (response.branches || []).some(branch => branch.branchId === requestedBranchId)) select.value = requestedBranchId;
       }).withFailureHandler(error => showMessage(error?.message || 'Unable to load the form.', false)).getDailyWalkInFormData();
     });
     function readOptionalFile(input) {
