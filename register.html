@@ -848,6 +848,23 @@
     let branchList = [];
     const waToken=new URLSearchParams(location.hash.slice(1)).get('waToken')||new URLSearchParams(location.search).get('waToken');
     let waContext=null;
+    const simpleParams=new URLSearchParams(location.search);
+    const simpleSeat=simpleParams.get('seat');
+    const simpleJoining=simpleParams.get('joiningDate');
+    const simpleBranch=simpleParams.get('branchId');
+    const simpleMode=!waToken && simpleSeat!==null;
+    function configureSimpleForm(){
+      const submit=document.getElementById('submitButton');
+      if(!/^[1-9]\d{0,5}$/.test(simpleSeat||'')||!/^\d{4}-\d{2}-\d{2}$/.test(simpleJoining||'')||!branchList.some(b=>String(b.branchId)===simpleBranch)){submit.disabled=true;showError('Registration details are incomplete. Ask your branch to resend the link.');return false;}
+      const branch=document.getElementById('branchId');branch.value=simpleBranch;branch.disabled=true;
+      const joining=document.getElementById('preferredJoiningDate');joining.min='';joining.value=simpleJoining;joining.readOnly=true;
+      const aadhaar=document.getElementById('aadhaarNumber');aadhaar.required=false;aadhaar.value='';aadhaar.closest('.form-group').hidden=true;
+      document.getElementById('studentPhoto').closest('.form-group').hidden=true;
+      document.querySelector('.fee-information').hidden=true;document.querySelector('.fee-information').style.display='none';
+      let info=document.getElementById('approvedSeatInfo');if(!info){info=document.createElement('div');info.id='approvedSeatInfo';info.style.cssText='background:#eaf3ff;border:1px solid #b5d3ff;border-radius:9px;padding:14px;margin:12px 0;color:#1f4e78';document.getElementById('registrationForm').prepend(info);}
+      info.textContent=`Approved seat: ${simpleSeat} (subject to final staff verification). Enter the same mobile number used for WhatsApp. Do not make another payment through this form.`;
+      submit.disabled=false;return true;
+    }
     async function loadWaContext(){
       if(!waToken)return;
       const submit=document.getElementById('submitButton');submit.disabled=true;
@@ -869,7 +886,7 @@
 
     function initialiseRegistrationForm() {
       setMinimumJoiningDate();
-      if(waToken)document.getElementById('submitButton').disabled=true;
+      if(waToken||simpleMode)document.getElementById('submitButton').disabled=true;
 
       google.script.run
         .withSuccessHandler(handleRegistrationFormData)
@@ -912,7 +929,7 @@
       }
 
       updateBranchFeeInformation();
-      if(waToken)loadWaContext();
+      if(waToken)loadWaContext();else if(simpleMode)configureSimpleForm();
     }
 
     function updateBranchFeeInformation() {
@@ -952,7 +969,8 @@
       event.preventDefault();
       hideMessage();
 
-      if(waToken&&!waContext){showError('Registration link is not ready. Contact the branch.');return;}
+      if(simpleMode&&!configureSimpleForm())return;
+       if(waToken&&!waContext){showError('Registration link is not ready. Contact the branch.');return;}
       const form =
         document.getElementById('registrationForm');
 
@@ -962,6 +980,7 @@
       }
     const formData = {
         waToken:waToken||undefined,
+        approvedSeat:simpleMode?Number(simpleSeat):undefined,
         branchId: document.getElementById('branchId').value,
         studentName: document.getElementById('studentName').value,
         fatherName: document.getElementById('fatherName').value,
@@ -976,7 +995,7 @@
         qualification: document.getElementById('qualification').value,
         referralSource: document.getElementById('referralSource').value,
         whatsappOptIn: document.getElementById('whatsappOptIn').checked,
-        studentPhoto: waToken?null:getStudentPhotoData()
+        studentPhoto: (waToken||simpleMode)?null:getStudentPhotoData()
     };
 
       setSubmittingState(true);
@@ -1057,6 +1076,7 @@
         return;
       }
 
+      if(simpleMode||waToken)document.querySelector('#successPanel button').hidden=true;
       document.getElementById(
         'registrationSection'
       ).style.display = 'none';
@@ -1099,6 +1119,7 @@
 
       setMinimumJoiningDate();
       hideMessage();
+      if(simpleMode)configureSimpleForm();
       updateBranchFeeInformation();
 
       const preview = document.getElementById('photoPreview');
@@ -1110,7 +1131,7 @@
     }
 
     function submitAnotherRegistration() {
-      if(waToken){showError('This registration link has already been used.');return;}
+      if(waToken||simpleMode){return;}
       document.getElementById(
         'successPanel'
       ).style.display = 'none';
