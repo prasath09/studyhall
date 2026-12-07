@@ -1,3 +1,7 @@
+# v1.15.0 release note
+
+See DEPLOYMENT-v1.15.0.md for the new WhatsApp payment workflow, staging configuration and acceptance checklist. Older release notes below are retained for reference.
+
 # Studyhall GitHub Pages frontend
 
 Upload these files to the root of the GitHub Pages repository:

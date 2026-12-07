@@ -896,7 +896,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.14.4 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.0 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -939,7 +939,7 @@
       <button class="sidebar-link" data-view="whatsapp" onclick="openAdminView('whatsapp', this)">
         <span class="sidebar-icon">◉</span><span>WhatsApp Centre</span>
       </button>
-      <div class="sidebar-label">Administration</div>
+      <button class="sidebar-link" data-view="waPayments" onclick="openAdminView('waPayments',this)"><span class="sidebar-icon">₹</span><span>WhatsApp Payments</span></button><div class="sidebar-label">Administration</div>
       <button class="sidebar-link" data-view="reports" onclick="openAdminView('reports', this)">
         <span class="sidebar-icon">▤</span><span>Reports</span>
       </button>
@@ -1277,6 +1277,7 @@
   </div>
 </section>
 
+<section class="section admin-view" data-admin-view="waPayments" hidden><div class="section-header"><div><h2>WhatsApp Payment Management</h2><p>Approve bank-verified UPI payments and cash actually collected.</p></div><button class="refresh-button" onclick="loadWpPayments()">Refresh</button></div><div class="wa-content"><div id="wpNotice" class="wa-info" hidden></div><div class="wa-info" id="wpCounts"></div><div class="wa-filters"><input id="wpSearch" placeholder="Search student, member ID, seat, month" oninput="renderWpPayments()"><select id="wpFilter" onchange="renderWpPayments()"><option>Pending</option><option>All</option><option>UPI Review</option><option>Cash Review</option><option>Approved</option><option>Rejected</option><option>Awaiting UPI</option><option>Offered</option></select></div><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Student</th><th>Category / month</th><th>Mode</th><th>Requested</th><th>Status / receipt</th><th>Action</th></tr></thead><tbody id="wpTable"></tbody></table></div></div></section>
 <section class="section admin-view" data-admin-view="waRegistrations" hidden>
 <div id="waRegistrationTabs" class="wa-tabs"><button onclick="openAdminView('registrations')">New Applications</button><button class="wa-active" onclick="openAdminView('waRegistrations')">WhatsApp Registration</button><button onclick="openAdminView('studentDocuments')">Student Documents</button></div>
 <div class="section-header"><div><h2>WhatsApp Registration</h2><p>Approve seat requests, verify UPI receipts and issue registration forms.</p></div><button class="refresh-button" onclick="loadWaAdmissions()">Refresh</button></div>
@@ -2554,6 +2555,7 @@
         dashboard: ['Dashboard', 'Branch overview and quick actions'],
         seats: ['Seat Layout', 'Availability and occupied-seat details'],
         registrations: ['Pending Registrations', 'Review and approve new applications'],
+        waPayments:['WhatsApp Payments','Review UPI and cash requests'],
         waRegistrations: ['WhatsApp Registration','Review requests and verify receipts'],
         studentDocuments: ['Student Documents','Review photographs and identity proof'],
         payments: ['Payments', 'Month-wise fee collection and payment tracking'],
@@ -2588,6 +2590,7 @@
 
       if (viewName === 'registrations') loadPendingRegistrations();
       if(viewName==='waRegistrations')loadWaAdmissions();
+      if(viewName==='waPayments')loadWpPayments();
       if(viewName==='studentDocuments')loadWaDocuments();
       if (viewName === 'members') loadMembers();
       if (viewName === 'reminders') loadFeeReminders();
@@ -8701,5 +8704,6 @@ function submitDailyWalkInReview(applicationId, decision) {
   <dialog id="waReviewDialog" class="wa-dialog"><div class="wa-dialog-header"><h2 id="waReviewTitle">Review</h2><button type="button" onclick="waClose()" aria-label="Close">×</button></div><div id="waReviewBody" class="wa-dialog-body"></div></dialog>
   <dialog id="waFileDialog" class="wa-dialog"><div class="wa-dialog-header"><h2>Uploaded document</h2><button type="button" onclick="document.getElementById('waFileDialog').close()" aria-label="Close">×</button></div><div id="waFileContent" class="wa-dialog-body wa-file-preview"></div></dialog>
   <script src="./admission-admin.js"></script>
+<script src="./wa-payments.js"></script>
 </body>
 </html>
