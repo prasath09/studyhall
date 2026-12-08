@@ -636,6 +636,7 @@
 }
 
 @media print {
+  #receiptModal.active, #receiptModal.active .modal, #receiptModalBody { position:static !important; display:block !important; max-height:none !important; max-width:none !important; overflow:visible !important; background:white !important; box-shadow:none !important; padding:0 !important; margin:0 !important; }
   body * {
     visibility: hidden !important;
   }
@@ -896,7 +897,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.6 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.7 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -2269,7 +2270,7 @@
 
 <div
   id="receiptModal"
-  style="z-index:150"
+  style="z-index:10000"
   class="modal-overlay receipt-modal-overlay"
   onclick="closeReceiptModalFromOverlay(event)"
 >
@@ -5524,6 +5525,14 @@ function formatClientDate(date) {
 let currentReceiptNumber = null;
 
 
+function showReceiptInFront() {
+  closeDepositHistoryModal();
+  closeDepositManagementModal();
+  const modal=document.getElementById('receiptModal');
+  document.body.appendChild(modal);
+  modal.classList.add('active');
+}
+
 function openReceipt(receiptNumber) {
   if (!receiptNumber) {
     showError('Receipt number is missing.');
@@ -5546,9 +5555,7 @@ function openReceipt(receiptNumber) {
     </div>
   `;
 
-  document
-    .getElementById('receiptModal')
-    .classList.add('active');
+  showReceiptInFront();
 
   google.script.run
     .withSuccessHandler(renderReceipt)
@@ -5857,17 +5864,21 @@ let refundPopupSequence=0;
 async function openRefundVoucher(voucher){
  const seq=++refundPopupSequence, box=document.getElementById('receiptModalBody');
  currentReceiptNumber=null;document.getElementById('receiptModalTitle').textContent='Deposit Refund Voucher';
- box.textContent='Loading refund voucher…';document.getElementById('receiptModal').classList.add('active');
+ box.textContent='Loading refund voucher…';showReceiptInFront();
  try{const r=await wpRpc('refundVoucher',voucher);if(seq!==refundPopupSequence||currentReceiptNumber!==null||!document.getElementById('receiptModal').classList.contains('active'))return;
  const d=r.voucher;if(!d||d.voucher!==voucher)throw new Error('Voucher details missing');
  const fields=[['Voucher No.',d.voucher],['Refund Date',d.date],['Member ID',d.memberId],['Seat Number',d.seat??'Not recorded'],['Student Name',d.student],['Refund Mode',d.mode],['Receiver',d.receiver],['Reference',d.reference]];
  if(d.mode==='UPI')fields.push(['Sender UPI ID',d.senderUpi],['Receiver UPI ID',d.upi]);
  const rows=[];if(d.originalDeposit!=null)rows.push(['Original refundable deposit',d.originalDeposit]);if(d.previouslyRefunded!=null)rows.push(['Previously refunded',d.previouslyRefunded]);if(d.deductions!=null)rows.push(['Deductions / Adjustments',d.deductions]);rows.push(['Balance before refund',d.balanceBefore],['Total Refund Paid',d.amount],['Remaining Deposit Balance',d.balanceAfter]);
- box.innerHTML=`<div class="receipt-actions"><button style="background:#1f4e78;color:white;border:0;padding:11px 18px;border-radius:8px" onclick="printCurrentReceipt()">Print / Save as PDF</button><button id="refundPopupSend" style="background:#15803d;color:white;border:0;padding:11px 18px;border-radius:8px">Send via WhatsApp</button><button onclick="closeReceiptModal()">Close</button><span id="refundPopupStatus" role="status"></span></div><div id="receiptPrintArea"><div class="receipt-document"><div class="receipt-heading"><h1>WAYFORWARD STUDY CENTRE</h1><h2>${escapeHtml(d.branch)}</h2><div style="font-weight:800;letter-spacing:1px;margin-top:10px">${d.mode==='Cash'?'CASH DEPOSIT REFUND VOUCHER':'DEPOSIT REFUND VOUCHER'}</div></div><div class="receipt-information-grid">${fields.map(([k,v])=>receiptInformationRow(k,String(v??'-'))).join('')}</div><table class="receipt-table"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr style="${k==='Total Refund Paid'?'font-weight:800;background:#f1f5f9':''}"><td>${escapeHtml(k)}</td><td style="text-align:right">${formatCurrency(v)}</td></tr>`).join('')}</tbody></table><div class="receipt-amount-words"><strong>Amount in words:</strong> ${escapeHtml(d.amountInWords||'-')}</div><div class="receipt-amount-words"><strong>Remarks:</strong> ${escapeHtml(d.remarks||'-')}</div><div class="receipt-footer"><div>Receiver Signature</div><div class="receipt-signature">Authorised Signature</div></div><p style="font-size:11px;color:#64748b">Computer-generated deposit refund voucher.</p></div></div>`;
- const btn=document.getElementById('refundPopupSend'), status=document.getElementById('refundPopupStatus');btn.onclick=async()=>{if(!confirm('Send voucher to registered WhatsApp number?'))return;btn.disabled=true;try{const result=await wpRpc('refundSend',voucher);status.textContent=result.delivery?.success?'Accepted by WhatsApp':(result.delivery?.status||'Not sent');}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}};
+ box.innerHTML=`<div class="receipt-actions"><button id="refundPopupSend" style="background:#15803d;color:white;border:0;padding:11px 18px;border-radius:8px">Send via WhatsApp</button><button style="background:#1f4e78;color:white;border:0;padding:11px 18px;border-radius:8px" onclick="printCurrentReceipt()">Print / Save as PDF</button><button onclick="closeReceiptModal()">Close</button><span id="refundPopupStatus" role="status"></span></div><div id="receiptPrintArea"><div class="receipt-document"><div class="receipt-heading"><h1>WAYFORWARD STUDY CENTRE</h1><h2>${escapeHtml(d.branch)}</h2><div style="font-weight:800;letter-spacing:1px;margin-top:10px">${d.mode==='Cash'?'CASH DEPOSIT REFUND VOUCHER':'DEPOSIT REFUND VOUCHER'}</div></div><div class="receipt-information-grid">${fields.map(([k,v])=>receiptInformationRow(k,String(v??'-'))).join('')}</div><table class="receipt-table"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr style="${k==='Total Refund Paid'?'font-weight:800;background:#f1f5f9':''}"><td>${escapeHtml(k)}</td><td style="text-align:right">${formatCurrency(v)}</td></tr>`).join('')}</tbody></table><div class="receipt-amount-words"><strong>Amount in words:</strong> ${escapeHtml(d.amountInWords||'-')}</div><div class="receipt-amount-words"><strong>Remarks:</strong> ${escapeHtml(d.remarks||'-')}</div><div class="receipt-footer"><div>Receiver Signature</div><div class="receipt-signature">Authorised Signature</div></div><p style="font-size:11px;color:#64748b">Computer-generated deposit refund voucher.</p></div></div>`;
+ const btn=document.getElementById('refundPopupSend'), status=document.getElementById('refundPopupStatus');btn.onclick=async()=>{if(!confirm('Send voucher to registered WhatsApp number?'))return;btn.disabled=true;try{const result=await wpRpc('refundSend',voucher);status.textContent=result.delivery?.success?'Accepted by Meta (delivery pending).':'Not sent: '+(result.delivery?.error||result.delivery?.status||'Unknown');}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}};
  }catch(e){if(seq===refundPopupSequence&&currentReceiptNumber===null)box.textContent='Refund recorded. Voucher could not load: '+e.message;}
 }
 
+async function sendDepositCollectionReceipt(button,receiptNo){
+ if(button.disabled||!confirm('Send existing deposit collection receipt to registered WhatsApp?'))return;
+ button.disabled=true;try{const r=await wpRpc('sendExistingReceiptWhatsApp',receiptNo);alert(r.delivery?.success?'Accepted by Meta (delivery pending).':'Not sent: '+(r.delivery?.error||r.delivery?.status||'Unknown'));}catch(e){alert(e.message);}finally{button.disabled=false;}
+}
 function printCurrentReceipt() {
   window.print();
 }
@@ -5941,7 +5952,7 @@ function renderDepositManagement(response) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <strong style="color:#6d28d9;">Deposit Receipt</strong>
         ${depositReceipt && depositReceipt.receiptNumber ? `
-          <button type="button" onclick="openReceipt('${escapeHtml(depositReceipt.receiptNumber)}')" style="border:0;border-radius:7px;padding:8px 13px;background:#6d28d9;color:white;font-weight:700;cursor:pointer;">
+          <button type="button" class="wa-btn" style="background:#15803d;border-color:#15803d" onclick="sendDepositCollectionReceipt(this,'${escapeHtml(depositReceipt.receiptNumber)}')">Send WhatsApp</button> <button type="button" onclick="openReceipt('${escapeHtml(depositReceipt.receiptNumber)}')" style="border:0;border-radius:7px;padding:8px 13px;background:#6d28d9;color:white;font-weight:700;cursor:pointer;">
             Print Deposit Receipt
           </button>
         ` : ''}
@@ -6126,7 +6137,7 @@ function renderDepositHistory(response) {
           <th style="padding:11px;text-align:left;">Mode</th><th style="padding:11px;text-align:left;">Remarks</th>
         </tr></thead>
         <tbody>${rows.map(row => `<tr style="border-top:1px solid #e5e7eb;">
-          <td style="padding:11px;">${escapeHtml(row.voucherNumber)}${/refund/i.test(row.transactionType)?`<br><button class="refund-voucher-button" data-voucher="${escapeHtml(row.voucherNumber)}">View voucher</button> <button class="refund-send-button" data-voucher="${escapeHtml(row.voucherNumber)}">WhatsApp</button> <button class="refund-proof-button" data-voucher="${escapeHtml(row.voucherNumber)}">Proof</button>`:''}</td><td style="padding:11px;">${escapeHtml(row.transactionDate)}</td>
+          <td style="padding:11px;">${escapeHtml(row.voucherNumber)}${/refund/i.test(row.transactionType)?`<br><button class="refund-send-button wa-btn" style="background:#15803d;border-color:#15803d" data-voucher="${escapeHtml(row.voucherNumber)}">Send WhatsApp</button> <button class="refund-voucher-button wa-btn secondary" data-voucher="${escapeHtml(row.voucherNumber)}">View / Print Voucher</button> <button class="refund-proof-button" data-voucher="${escapeHtml(row.voucherNumber)}">Proof</button>`:''}</td><td style="padding:11px;">${escapeHtml(row.transactionDate)}</td>
           <td style="padding:11px;">${escapeHtml(row.transactionType)}</td><td style="padding:11px;text-align:right;font-weight:700;">${formatCurrency(row.transactionAmount)}</td>
           <td style="padding:11px;text-align:right;">${formatCurrency(row.balanceBefore)}</td><td style="padding:11px;text-align:right;">${formatCurrency(row.balanceAfter)}</td>
           <td style="padding:11px;">${escapeHtml(row.paymentMode || '-')}</td><td style="padding:11px;">${escapeHtml(row.remarks || '-')}</td>
@@ -6135,7 +6146,7 @@ function renderDepositHistory(response) {
   `;
 }
 
-document.addEventListener('click',async e=>{const proof=e.target.closest('.refund-proof-button');if(proof){try{const r=await wpRpc('refundProof',proof.dataset.voucher);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0))],{type:r.mime}));a.download='refund-proof.'+r.mime.split('/')[1];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){alert(err.message);}return;}const b=e.target.closest('.refund-voucher-button,.refund-send-button');if(!b)return;try{if(b.classList.contains('refund-send-button')){if(!confirm('Send refund voucher to registered WhatsApp?'))return;const r=await wpRpc('refundSend',b.dataset.voucher);alert(r.delivery?.success?'Accepted by WhatsApp':(r.delivery?.status||'Delivery not confirmed'));}else{await openRefundVoucher(b.dataset.voucher);}}catch(err){alert(err.message);}});
+document.addEventListener('click',async e=>{const proof=e.target.closest('.refund-proof-button');if(proof){try{const r=await wpRpc('refundProof',proof.dataset.voucher);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0))],{type:r.mime}));a.download='refund-proof.'+r.mime.split('/')[1];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){alert(err.message);}return;}const b=e.target.closest('.refund-voucher-button,.refund-send-button');if(!b)return;try{if(b.classList.contains('refund-send-button')){if(!confirm('Send refund voucher to registered WhatsApp?'))return;const r=await wpRpc('refundSend',b.dataset.voucher);alert(r.delivery?.success?'Accepted by Meta (delivery pending).':'Not sent: '+(r.delivery?.error||r.delivery?.status||'Unknown'));}else{await openRefundVoucher(b.dataset.voucher);}}catch(err){alert(err.message);}});
 function refundFields(){const type=document.getElementById('depositTransactionType')?.value,mode=document.getElementById('depositPaymentMode')?.value,refund=['Full Refund','Partial Refund'].includes(type);for(const id of ['refundReceiverBox','refundConfirmBox'])document.getElementById(id).hidden=!refund;for(const id of ['refundUpiBox','refundSenderBox','refundProofBox'])document.getElementById(id).hidden=!(refund&&mode==='UPI');}
 function closeDepositHistoryModal() {
   document.getElementById('depositHistoryModal').classList.remove('active');
@@ -6226,7 +6237,7 @@ function renderDepositModule() {
     transactionBody.innerHTML = depositModuleTransactions.map(item => `
       <tr style="border-top:1px solid #e5e7eb;">
         <td style="padding:11px;">${escapeHtml(item.transactionDate)}</td>
-        <td style="padding:11px;">${escapeHtml(item.voucherNumber)}${/refund/i.test(item.transactionType)?`<br><button class="refund-voucher-button" data-voucher="${escapeHtml(item.voucherNumber)}">View Voucher</button> <button class="refund-send-button" data-voucher="${escapeHtml(item.voucherNumber)}">WhatsApp</button>`:''}</td>
+        <td style="padding:11px;">${escapeHtml(item.voucherNumber)}${/refund/i.test(item.transactionType)?`<br><button class="refund-send-button wa-btn" style="background:#15803d;border-color:#15803d" data-voucher="${escapeHtml(item.voucherNumber)}">Send WhatsApp</button> <button class="refund-voucher-button wa-btn secondary" data-voucher="${escapeHtml(item.voucherNumber)}">View / Print Voucher</button>`:''}</td>
         <td style="padding:11px;"><strong>${escapeHtml(item.studentName)}</strong><br><span style="font-size:11px;color:#6b7280;">${escapeHtml(item.memberId)}</span></td>
         <td style="padding:11px;text-align:center;">${escapeHtml(item.seatNumber)}</td>
         <td style="padding:11px;font-weight:700;">${escapeHtml(item.transactionType)}</td>
