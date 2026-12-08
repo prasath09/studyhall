@@ -897,7 +897,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.7 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.8 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -928,7 +928,7 @@
         <span class="sidebar-icon">▣</span><span>Payment Receipts</span>
       </button>
       <div class="sidebar-label">Operations</div>
-      <button class="sidebar-link" data-view="subscriptions" onclick="openAdminView('subscriptions',this)"><span class="sidebar-icon">▤</span><span>Subscription Management</span></button>
+      <button class="sidebar-link" data-view="refunds" onclick="openAdminView('refunds',this)"><span class="sidebar-icon">₹</span><span>Refund Management</span></button><button class="sidebar-link" data-view="subscriptions" onclick="openAdminView('subscriptions',this)"><span class="sidebar-icon">▤</span><span>Subscription Management</span></button>
       <button class="sidebar-link" data-view="renewals" onclick="openAdminView('renewals', this)">
         <span class="sidebar-icon">↻</span><span>Renewals &amp; Expiry</span>
       </button>
@@ -1280,7 +1280,7 @@
   </div>
 </section>
 
-<section class="section admin-view" data-admin-view="subscriptions" hidden><div class="section-header"><div><h2>Subscription Management</h2><p>Declared exits, renewal responses and seat forecast.</p></div><button class="refresh-button" onclick="subLoad()">Refresh</button></div><div class="wa-content"><div id="subNotice" class="wa-info"></div><div class="wa-filters"><input type="month" id="subMonth" onchange="subLoad()"><select id="subFilter" onchange="subRender()"><option>All</option><option>Active</option><option>Renewal Due</option><option>Renewal Overdue</option><option>Expired — Initiate Refund</option><option>Ended</option><option>Ending This Month</option><option>Expiring This Month</option><option>Upcoming Exits</option><option>Exit Requests</option><option>Renewal Confirmed</option><option>Confirmation Pending</option><option>Renewal Payment Pending</option><option>Deposit Settlement</option><option>Completed Exits</option></select><button class="wa-btn" onclick="subConfigure()">Settings</button></div><div id="subSummary" class="wa-info"></div><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Member / seat</th><th>Status</th><th>Expiry</th><th>Declared end / request</th><th>Next renewal response</th><th>Selected month fee due / deposit held</th><th>Actions</th></tr></thead><tbody id="subTable"></tbody></table></div></div></section>
+<section class="section admin-view" data-admin-view="refunds" hidden><div class="section-header"><h2>Refund Management</h2><button class="refresh-button" onclick="rfLoad()">Refresh</button></div><div id="rfList" class="wa-content"></div></section><section class="section admin-view" data-admin-view="subscriptions" hidden><div class="section-header"><div><h2>Subscription Management</h2><p>Declared exits, renewal responses and seat forecast.</p></div><button class="refresh-button" onclick="subLoad()">Refresh</button></div><div class="wa-content"><div id="subNotice" class="wa-info"></div><div class="wa-filters"><input type="month" id="subMonth" onchange="subLoad()"><select id="subFilter" onchange="subRender()"><option>All</option><option>Active</option><option>Renewal Due</option><option>Renewal Overdue</option><option>Expired — Initiate Refund</option><option>Ended</option><option>Ending This Month</option><option>Expiring This Month</option><option>Upcoming Exits</option><option>Exit Requests</option><option>Renewal Confirmed</option><option>Confirmation Pending</option><option>Renewal Payment Pending</option><option>Deposit Settlement</option><option>Completed Exits</option></select><button class="wa-btn" onclick="subConfigure()">Settings</button></div><div id="subSummary" class="wa-info"></div><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Member / seat</th><th>Status</th><th>Expiry</th><th>Declared end / request</th><th>Next renewal response</th><th>Selected month fee due / deposit held</th><th>Actions</th></tr></thead><tbody id="subTable"></tbody></table></div></div></section>
 <section class="section admin-view" data-admin-view="waPayments" hidden><div class="section-header"><div><h2>WhatsApp Payment Management</h2><p>Approve bank-verified UPI payments and cash actually collected.</p></div><button class="refresh-button" onclick="loadWpPayments()">Refresh</button></div><div class="wa-content"><div id="wpNotice" class="wa-info" hidden></div><div class="wa-info" id="wpCounts"></div><div class="wa-filters"><input id="wpSearch" placeholder="Search student, member ID, seat, month" oninput="renderWpPayments()"><select id="wpFilter" onchange="renderWpPayments()"><option>Pending</option><option>All</option><option>UPI Review</option><option>Cash Review</option><option>Approved</option><option>Rejected</option><option>Awaiting UPI</option><option>Offered</option></select></div><div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Student</th><th>Category / month</th><th>Mode</th><th>Requested</th><th>Status / receipt</th><th>Action</th></tr></thead><tbody id="wpTable"></tbody></table></div></div></section>
 <section class="section admin-view" data-admin-view="waRegistrations" hidden>
 <div id="waRegistrationTabs" class="wa-tabs"><button onclick="openAdminView('registrations')">New Applications</button><button class="wa-active" onclick="openAdminView('waRegistrations')">WhatsApp Registration</button><button onclick="openAdminView('studentDocuments')">Student Documents</button></div>
@@ -2565,7 +2565,7 @@
         daily: ['Daily Walk-ins', 'Separate review for daily-basis students'],
         members: ['Members', 'Membership, payment and deposit management'],
         deposits: ['Deposits', 'Refundable deposit collection, refunds and liability reports'],
-        subscriptions:['Subscription Management','Declared end dates, renewal confirmation and exit planning'],
+        refunds:['Refund Management','Membership fee and deposit settlements'],subscriptions:['Subscription Management','Declared end dates, renewal confirmation and exit planning'],
         renewals: ['Renewals & Expiry', 'Renewal intent, dues and expired memberships'],
         expenses: ['Expense Management', 'Record and review branch expenses'],
         reminders: ['Fee Reminders', 'Expiring and overdue subscription follow-up'],
@@ -2594,7 +2594,7 @@
       if (viewName === 'registrations') loadPendingRegistrations();
       if(viewName==='waRegistrations')loadWaAdmissions();
       if(viewName==='waPayments')loadWpPayments();
-      if(viewName==='subscriptions')subLoad();
+      if(viewName==='subscriptions')subLoad();if(viewName==='refunds')rfLoad();
       if(viewName==='studentDocuments')loadWaDocuments();
       if (viewName === 'members') loadMembers();
       if (['dashboard','reminders'].includes(viewName)) loadFeeReminders();
@@ -2743,7 +2743,7 @@
       setText('dashboardDepositsDueReturn', formatCurrency(summary.depositsDueForReturn));
 
       renderSeats(response.seats);
-      if(currentAdminView==='subscriptions')subLoad();
+      if(currentAdminView==='subscriptions')subLoad();if(currentAdminView==='refunds')rfLoad();
       if(currentAdminView==='waRegistrations')loadWaAdmissions();
       if(currentAdminView==='studentDocuments')loadWaDocuments();
     }
@@ -4405,7 +4405,7 @@ function openMemberModal(memberId) {
   </button>
   <button type="button" onclick="subMemberEdit()" style="border:0;border-radius:8px;padding:12px 15px;background:#475569;color:white;font-weight:700;cursor:pointer;">Declare End Date</button>
 </div></div>
-    ${['Left','Terminated','Ended'].includes(member.membershipStatus)?'<button style="width:100%;background:#475569;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="openDepositManagementModal()">Process pending refund / View deposit</button>':'<button style="width:100%;background:#b91c1c;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="subEndMember()">End Subscription & Initiate Refund</button>'}
+    ${['Left','Terminated','Ended'].includes(member.membershipStatus)?'<button style="width:100%;background:#475569;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="rfPlan(selectedMember.memberId,false)">Refund Settlement</button>':'<button style="width:100%;background:#b91c1c;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="rfPlan(selectedMember.memberId,true)">End Subscription & Initiate Refund</button>'}
   `;
 
   document
@@ -5252,7 +5252,7 @@ function renderPaymentHistory(response) {
   const payments = response.payments || [];
   subHistoryRows=payments;
 
-  if (!payments.length) {
+  if (!payments.length && !(response.refunds||[]).length) {
     container.innerHTML = `
       <div style="text-align:center;padding:35px;color:#6b7280;">
         No payment records found.
@@ -5428,6 +5428,8 @@ function renderPaymentHistory(response) {
         `).join('')}
       </tbody>
     </table>
+    <h3>Refund history</h3>${(response.refunds||[]).map(d=>`<div style="padding:10px;border-top:1px solid #ddd">${escapeHtml(d.kind==='fee'?'Membership fee refund':'Deposit refund')} · ${escapeHtml(d.date)} · ${formatCurrency(d.amount)} · ${escapeHtml(d.mode)} <button class="refund-send-button wa-btn" data-voucher="${escapeHtml(d.voucher)}">WhatsApp</button> <button class="refund-voucher-button wa-btn" data-voucher="${escapeHtml(d.voucher)}">View voucher</button></div>`).join('')||'No refunds'}
+    <div>Net retained: ${formatCurrency(totalPaid-(response.refunds||[]).reduce((a,d)=>a+Number(d.amount),0))}</div>
   `;
 }
 
@@ -5866,11 +5868,11 @@ async function openRefundVoucher(voucher){
  currentReceiptNumber=null;document.getElementById('receiptModalTitle').textContent='Deposit Refund Voucher';
  box.textContent='Loading refund voucher…';showReceiptInFront();
  try{const r=await wpRpc('refundVoucher',voucher);if(seq!==refundPopupSequence||currentReceiptNumber!==null||!document.getElementById('receiptModal').classList.contains('active'))return;
- const d=r.voucher;if(!d||d.voucher!==voucher)throw new Error('Voucher details missing');
+ const d=r.voucher;if(!d||d.voucher!==voucher)throw new Error('Voucher details missing');document.getElementById('receiptModalTitle').textContent=d.kind==='fee'?'Membership Fee Refund Voucher':'Deposit Refund Voucher';
  const fields=[['Voucher No.',d.voucher],['Refund Date',d.date],['Member ID',d.memberId],['Seat Number',d.seat??'Not recorded'],['Student Name',d.student],['Refund Mode',d.mode],['Receiver',d.receiver],['Reference',d.reference]];
  if(d.mode==='UPI')fields.push(['Sender UPI ID',d.senderUpi],['Receiver UPI ID',d.upi]);
- const rows=[];if(d.originalDeposit!=null)rows.push(['Original refundable deposit',d.originalDeposit]);if(d.previouslyRefunded!=null)rows.push(['Previously refunded',d.previouslyRefunded]);if(d.deductions!=null)rows.push(['Deductions / Adjustments',d.deductions]);rows.push(['Balance before refund',d.balanceBefore],['Total Refund Paid',d.amount],['Remaining Deposit Balance',d.balanceAfter]);
- box.innerHTML=`<div class="receipt-actions"><button id="refundPopupSend" style="background:#15803d;color:white;border:0;padding:11px 18px;border-radius:8px">Send via WhatsApp</button><button style="background:#1f4e78;color:white;border:0;padding:11px 18px;border-radius:8px" onclick="printCurrentReceipt()">Print / Save as PDF</button><button onclick="closeReceiptModal()">Close</button><span id="refundPopupStatus" role="status"></span></div><div id="receiptPrintArea"><div class="receipt-document"><div class="receipt-heading"><h1>WAYFORWARD STUDY CENTRE</h1><h2>${escapeHtml(d.branch)}</h2><div style="font-weight:800;letter-spacing:1px;margin-top:10px">${d.mode==='Cash'?'CASH DEPOSIT REFUND VOUCHER':'DEPOSIT REFUND VOUCHER'}</div></div><div class="receipt-information-grid">${fields.map(([k,v])=>receiptInformationRow(k,String(v??'-'))).join('')}</div><table class="receipt-table"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr style="${k==='Total Refund Paid'?'font-weight:800;background:#f1f5f9':''}"><td>${escapeHtml(k)}</td><td style="text-align:right">${formatCurrency(v)}</td></tr>`).join('')}</tbody></table><div class="receipt-amount-words"><strong>Amount in words:</strong> ${escapeHtml(d.amountInWords||'-')}</div><div class="receipt-amount-words"><strong>Remarks:</strong> ${escapeHtml(d.remarks||'-')}</div><div class="receipt-footer"><div>Receiver Signature</div><div class="receipt-signature">Authorised Signature</div></div><p style="font-size:11px;color:#64748b">Computer-generated deposit refund voucher.</p></div></div>`;
+ const rows=[];if(d.originalFee!=null)rows.push(['Membership fee collected',d.originalFee]);if(d.originalDeposit!=null)rows.push(['Original refundable deposit',d.originalDeposit]);if(d.previouslyRefunded!=null)rows.push(['Previously refunded',d.previouslyRefunded]);if(d.deductions!=null)rows.push(['Deductions / Adjustments',d.deductions]);rows.push(['Balance before refund',d.balanceBefore],['Total Refund Paid',d.amount],[d.kind==='fee'?'Membership fee retained':'Remaining Deposit Balance',d.balanceAfter]);
+ box.innerHTML=`<div class="receipt-actions"><button id="refundPopupSend" style="background:#15803d;color:white;border:0;padding:11px 18px;border-radius:8px">Send via WhatsApp</button><button style="background:#1f4e78;color:white;border:0;padding:11px 18px;border-radius:8px" onclick="printCurrentReceipt()">Print / Save as PDF</button><button onclick="closeReceiptModal()">Close</button><span id="refundPopupStatus" role="status"></span></div><div id="receiptPrintArea"><div class="receipt-document"><div class="receipt-heading"><h1>WAYFORWARD STUDY CENTRE</h1><h2>${escapeHtml(d.branch)}</h2><div style="font-weight:800;letter-spacing:1px;margin-top:10px">${d.kind==='fee'?'MEMBERSHIP FEE REFUND VOUCHER':d.mode==='Cash'?'CASH DEPOSIT REFUND VOUCHER':'DEPOSIT REFUND VOUCHER'}</div></div><div class="receipt-information-grid">${fields.map(([k,v])=>receiptInformationRow(k,String(v??'-'))).join('')}</div><table class="receipt-table"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr style="${k==='Total Refund Paid'?'font-weight:800;background:#f1f5f9':''}"><td>${escapeHtml(k)}</td><td style="text-align:right">${formatCurrency(v)}</td></tr>`).join('')}</tbody></table><div class="receipt-amount-words"><strong>Amount in words:</strong> ${escapeHtml(d.amountInWords||'-')}</div><div class="receipt-amount-words"><strong>Remarks:</strong> ${escapeHtml(d.remarks||'-')}</div><div class="receipt-footer"><div>Receiver Signature</div><div class="receipt-signature">Authorised Signature</div></div><p style="font-size:11px;color:#64748b">Computer-generated refund voucher.</p></div></div>`;
  const btn=document.getElementById('refundPopupSend'), status=document.getElementById('refundPopupStatus');btn.onclick=async()=>{if(!confirm('Send voucher to registered WhatsApp number?'))return;btn.disabled=true;try{const result=await wpRpc('refundSend',voucher);status.textContent=result.delivery?.success?'Accepted by Meta (delivery pending).':'Not sent: '+(result.delivery?.error||result.delivery?.status||'Unknown');}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}};
  }catch(e){if(seq===refundPopupSequence&&currentReceiptNumber===null)box.textContent='Refund recorded. Voucher could not load: '+e.message;}
 }
@@ -6085,7 +6087,7 @@ async function submitDepositTransaction() {
     button.disabled=false;button.textContent='Refund Completed / Record Transaction';
     alert(`Deposit transaction recorded. Voucher: ${response.voucherNumber}. Remaining balance: ${formatCurrency(response.balanceAfter)}`);
     closeDepositManagementModal();loadDepositModule();loadMembers();loadDashboard();
-    if(response.voucherUrl)openRefundVoucher(response.voucherNumber);
+    if(currentAdminView==='refunds')rfLoad();if(response.voucherUrl)openRefundVoucher(response.voucherNumber);
   }).catch(error=>{button.disabled=false;button.textContent='Refund Completed / Record Transaction';showDepositTransactionError(error.message);});
 }
 
@@ -7781,6 +7783,7 @@ function buildAccountingVouchers() {
   (latestReportData.collections || []).forEach(row => {
     if (String(row.paymentType || '').toLowerCase().includes('daily walk-in')) return;
     const income = amount(row.incomeAmount);
+    if(row.paymentType==='Membership Fee Refund'){const refund=Math.abs(Number(row.incomeAmount));addVoucher(row,{prefix:'WF-MFR',number:row.receiptNumber,sourceId:row.receiptNumber,voucherType:'Payment',date:row.date,branch:row.branchName,reference:row.receiptNumber,paymentMode:row.paymentMode,narration:'Membership fee refund - '+row.studentName,legs:[{ledger:'Subscription Fee Income',side:'Dr',amount:refund},{ledger:modeLedger(row.paymentMode),side:'Cr',amount:refund}]});return;}
     if (income <= 0) return;
     const parts = [];
     if (amount(row.subscriptionIncome) > 0) parts.push({ ledger: 'Subscription Fee Income', side: 'Cr', amount: row.subscriptionIncome });
@@ -8632,5 +8635,6 @@ function submitDailyWalkInReview(applicationId, decision) {
   <script src="./admission-admin.js"></script>
 <script src="./wa-payments.js"></script>
 <script src="./subscriptions.js"></script>
+<script src="refund-settlement.js?v=158"></script>
 </body>
 </html>
