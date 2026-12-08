@@ -896,7 +896,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.5 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.6 · TEST ONLY</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -2148,7 +2148,7 @@
 >
   <div
     class="modal"
-    style="max-width:680px;"
+    style="max-width:820px;"
   >
     <div class="modal-header">
       <h3 id="memberModalTitle">
@@ -2269,6 +2269,7 @@
 
 <div
   id="receiptModal"
+  style="z-index:150"
   class="modal-overlay receipt-modal-overlay"
   onclick="closeReceiptModalFromOverlay(event)"
 >
@@ -2277,7 +2278,7 @@
     style="max-width:760px;"
   >
     <div class="modal-header receipt-screen-header">
-      <h3>Payment Receipt</h3>
+      <h3 id="receiptModalTitle">Payment Receipt</h3>
 
       <button
         type="button"
@@ -4270,8 +4271,8 @@ function openMemberModal(memberId) {
     <div style="
       display:grid;
       grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:12px;
-      margin-bottom:18px;
+      gap:8px;
+      margin-bottom:12px;
     ">
       ${registrationInformationBox(
         'Member ID',
@@ -4309,9 +4310,11 @@ function openMemberModal(memberId) {
       )}
 
       ${registrationInformationBox(
-        'Deposit Status',
-        member.depositStatus
-      )}
+        'Deposit Balance',
+        'Loading…'
+      ).replace('Loading…','<span id="memberDepositBalance">Loading…</span>')}
+      ${registrationInformationBox('Declared End Date',member.declaredEnd||'Not declared')}
+      ${registrationInformationBox('Membership Status',member.displayStatus||member.membershipStatus)}
     </div>
 
     <div style="
@@ -4366,7 +4369,6 @@ function openMemberModal(memberId) {
     Payment History
   </button>
 
-  <button type="button" class="refresh-button" onclick="subMemberEdit()">Declared End Date</button>
   <button type="button" onclick="openMemberWhatsApp()" style="border:0;border-radius:8px;padding:12px 15px;background:#16a34a;color:white;font-weight:700;cursor:pointer;">Open WhatsApp Chat</button>
 
   <button
@@ -4400,29 +4402,15 @@ function openMemberModal(memberId) {
   >
     Change Seat / Branch
   </button>
-</div>
-      <strong>Current Membership Status:</strong>
-
-      <span style="
-        margin-left:8px;
-        display:inline-block;
-        padding:5px 10px;
-        border-radius:15px;
-        font-size:12px;
-        font-weight:700;
-        ${getMemberStatusStyle(member.displayStatus||member.membershipStatus)}
-      ">
-        ${escapeHtml(member.displayStatus||member.membershipStatus)}
-      </span>
-    </div>
-
-    <div style="margin-top:16px;">Declared end date: <strong>${escapeHtml(member.declaredEnd||'Not declared')}</strong></div>
-    ${['Left','Terminated'].includes(member.membershipStatus)?'<button class="refresh-button" onclick="openDepositManagementModal()">Process pending refund / View deposit</button>':'<button class="refresh-button" style="background:#b91c1c;margin-top:12px" onclick="subEndMember()">End Subscription & Initiate Refund</button>'}
+  <button type="button" onclick="subMemberEdit()" style="border:0;border-radius:8px;padding:12px 15px;background:#475569;color:white;font-weight:700;cursor:pointer;">Declare End Date</button>
+</div></div>
+    ${['Left','Terminated','Ended'].includes(member.membershipStatus)?'<button style="width:100%;background:#475569;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="openDepositManagementModal()">Process pending refund / View deposit</button>':'<button style="width:100%;background:#b91c1c;color:white;border:0;padding:14px;border-radius:8px;font-weight:700" onclick="subEndMember()">End Subscription & Initiate Refund</button>'}
   `;
 
   document
     .getElementById('memberModal')
     .classList.add('active');
+  google.script.run.withSuccessHandler(r=>{if(selectedMember?.memberId!==memberId)return;const el=document.getElementById('memberDepositBalance');if(el)el.textContent=r?.success?formatCurrency(r.deposit.availableBalance):'Unavailable';}).withFailureHandler(()=>{if(selectedMember?.memberId===memberId){const el=document.getElementById('memberDepositBalance');if(el)el.textContent='Unavailable';}}).getMemberDepositData(memberId);
 }
 
 function openMemberWhatsApp() {
@@ -5542,6 +5530,7 @@ function openReceipt(receiptNumber) {
     return;
   }
 
+  document.getElementById('receiptModalTitle').textContent='Payment Receipt';
   currentReceiptNumber = receiptNumber;
 
   const container =
@@ -5863,12 +5852,29 @@ function receiptInformationRow(label, value) {
 }
 
 
+
+let refundPopupSequence=0;
+async function openRefundVoucher(voucher){
+ const seq=++refundPopupSequence, box=document.getElementById('receiptModalBody');
+ currentReceiptNumber=null;document.getElementById('receiptModalTitle').textContent='Deposit Refund Voucher';
+ box.textContent='Loading refund voucher…';document.getElementById('receiptModal').classList.add('active');
+ try{const r=await wpRpc('refundVoucher',voucher);if(seq!==refundPopupSequence||currentReceiptNumber!==null||!document.getElementById('receiptModal').classList.contains('active'))return;
+ const d=r.voucher;if(!d||d.voucher!==voucher)throw new Error('Voucher details missing');
+ const fields=[['Voucher No.',d.voucher],['Refund Date',d.date],['Member ID',d.memberId],['Seat Number',d.seat??'Not recorded'],['Student Name',d.student],['Refund Mode',d.mode],['Receiver',d.receiver],['Reference',d.reference]];
+ if(d.mode==='UPI')fields.push(['Sender UPI ID',d.senderUpi],['Receiver UPI ID',d.upi]);
+ const rows=[];if(d.originalDeposit!=null)rows.push(['Original refundable deposit',d.originalDeposit]);if(d.previouslyRefunded!=null)rows.push(['Previously refunded',d.previouslyRefunded]);if(d.deductions!=null)rows.push(['Deductions / Adjustments',d.deductions]);rows.push(['Balance before refund',d.balanceBefore],['Total Refund Paid',d.amount],['Remaining Deposit Balance',d.balanceAfter]);
+ box.innerHTML=`<div class="receipt-actions"><button style="background:#1f4e78;color:white;border:0;padding:11px 18px;border-radius:8px" onclick="printCurrentReceipt()">Print / Save as PDF</button><button id="refundPopupSend" style="background:#15803d;color:white;border:0;padding:11px 18px;border-radius:8px">Send via WhatsApp</button><button onclick="closeReceiptModal()">Close</button><span id="refundPopupStatus" role="status"></span></div><div id="receiptPrintArea"><div class="receipt-document"><div class="receipt-heading"><h1>WAYFORWARD STUDY CENTRE</h1><h2>${escapeHtml(d.branch)}</h2><div style="font-weight:800;letter-spacing:1px;margin-top:10px">${d.mode==='Cash'?'CASH DEPOSIT REFUND VOUCHER':'DEPOSIT REFUND VOUCHER'}</div></div><div class="receipt-information-grid">${fields.map(([k,v])=>receiptInformationRow(k,String(v??'-'))).join('')}</div><table class="receipt-table"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr style="${k==='Total Refund Paid'?'font-weight:800;background:#f1f5f9':''}"><td>${escapeHtml(k)}</td><td style="text-align:right">${formatCurrency(v)}</td></tr>`).join('')}</tbody></table><div class="receipt-amount-words"><strong>Amount in words:</strong> ${escapeHtml(d.amountInWords||'-')}</div><div class="receipt-amount-words"><strong>Remarks:</strong> ${escapeHtml(d.remarks||'-')}</div><div class="receipt-footer"><div>Receiver Signature</div><div class="receipt-signature">Authorised Signature</div></div><p style="font-size:11px;color:#64748b">Computer-generated deposit refund voucher.</p></div></div>`;
+ const btn=document.getElementById('refundPopupSend'), status=document.getElementById('refundPopupStatus');btn.onclick=async()=>{if(!confirm('Send voucher to registered WhatsApp number?'))return;btn.disabled=true;try{const result=await wpRpc('refundSend',voucher);status.textContent=result.delivery?.success?'Accepted by WhatsApp':(result.delivery?.status||'Not sent');}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}};
+ }catch(e){if(seq===refundPopupSequence&&currentReceiptNumber===null)box.textContent='Refund recorded. Voucher could not load: '+e.message;}
+}
+
 function printCurrentReceipt() {
   window.print();
 }
 
 
 function closeReceiptModal() {
+  refundPopupSequence++;
   currentReceiptNumber = null;
 
   document
@@ -6067,8 +6073,8 @@ async function submitDepositTransaction() {
   wpRpc('processDepositTransaction',data).then(response=>{
     button.disabled=false;button.textContent='Refund Completed / Record Transaction';
     alert(`Deposit transaction recorded. Voucher: ${response.voucherNumber}. Remaining balance: ${formatCurrency(response.balanceAfter)}`);
-    if(response.voucherUrl)window.open(response.voucherUrl,'_blank','noopener');
     closeDepositManagementModal();loadDepositModule();loadMembers();loadDashboard();
+    if(response.voucherUrl)openRefundVoucher(response.voucherNumber);
   }).catch(error=>{button.disabled=false;button.textContent='Refund Completed / Record Transaction';showDepositTransactionError(error.message);});
 }
 
@@ -6129,7 +6135,7 @@ function renderDepositHistory(response) {
   `;
 }
 
-document.addEventListener('click',async e=>{const proof=e.target.closest('.refund-proof-button');if(proof){try{const r=await wpRpc('refundProof',proof.dataset.voucher);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0))],{type:r.mime}));a.download='refund-proof.'+r.mime.split('/')[1];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){alert(err.message);}return;}const b=e.target.closest('.refund-voucher-button,.refund-send-button');if(!b)return;try{if(b.classList.contains('refund-send-button')){if(!confirm('Send refund voucher to registered WhatsApp?'))return;const r=await wpRpc('refundSend',b.dataset.voucher);alert(r.delivery?.success?'Accepted by WhatsApp':(r.delivery?.status||'Delivery not confirmed'));}else{const r=await wpRpc('refundVoucher',b.dataset.voucher);window.open(r.url,'_blank','noopener');}}catch(err){alert(err.message);}});
+document.addEventListener('click',async e=>{const proof=e.target.closest('.refund-proof-button');if(proof){try{const r=await wpRpc('refundProof',proof.dataset.voucher);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0))],{type:r.mime}));a.download='refund-proof.'+r.mime.split('/')[1];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){alert(err.message);}return;}const b=e.target.closest('.refund-voucher-button,.refund-send-button');if(!b)return;try{if(b.classList.contains('refund-send-button')){if(!confirm('Send refund voucher to registered WhatsApp?'))return;const r=await wpRpc('refundSend',b.dataset.voucher);alert(r.delivery?.success?'Accepted by WhatsApp':(r.delivery?.status||'Delivery not confirmed'));}else{await openRefundVoucher(b.dataset.voucher);}}catch(err){alert(err.message);}});
 function refundFields(){const type=document.getElementById('depositTransactionType')?.value,mode=document.getElementById('depositPaymentMode')?.value,refund=['Full Refund','Partial Refund'].includes(type);for(const id of ['refundReceiverBox','refundConfirmBox'])document.getElementById(id).hidden=!refund;for(const id of ['refundUpiBox','refundSenderBox','refundProofBox'])document.getElementById(id).hidden=!(refund&&mode==='UPI');}
 function closeDepositHistoryModal() {
   document.getElementById('depositHistoryModal').classList.remove('active');
@@ -6220,7 +6226,7 @@ function renderDepositModule() {
     transactionBody.innerHTML = depositModuleTransactions.map(item => `
       <tr style="border-top:1px solid #e5e7eb;">
         <td style="padding:11px;">${escapeHtml(item.transactionDate)}</td>
-        <td style="padding:11px;">${escapeHtml(item.voucherNumber)}</td>
+        <td style="padding:11px;">${escapeHtml(item.voucherNumber)}${/refund/i.test(item.transactionType)?`<br><button class="refund-voucher-button" data-voucher="${escapeHtml(item.voucherNumber)}">View Voucher</button> <button class="refund-send-button" data-voucher="${escapeHtml(item.voucherNumber)}">WhatsApp</button>`:''}</td>
         <td style="padding:11px;"><strong>${escapeHtml(item.studentName)}</strong><br><span style="font-size:11px;color:#6b7280;">${escapeHtml(item.memberId)}</span></td>
         <td style="padding:11px;text-align:center;">${escapeHtml(item.seatNumber)}</td>
         <td style="padding:11px;font-weight:700;">${escapeHtml(item.transactionType)}</td>
