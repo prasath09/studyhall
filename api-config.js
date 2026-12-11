@@ -1,1 +1,1 @@
-window.STUDYHALL_API_BASE = 'https://s9lghpnkdn.c39.airoapp.ai';
+window.STUDYHALL_API_BASE = 'https://studyhall-api.wayforward360.tech';
