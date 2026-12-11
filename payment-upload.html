@@ -35,8 +35,8 @@
     @media(max-width:380px){.page{padding-left:7px;padding-right:7px}.body{padding:14px}.card-head{padding:15px 14px}.preview,.placeholder{height:200px}}
   </style>
 
-  <script src="./api-config.js"></script>
-  <script src="./api-client.js"></script>
+  <script src="./api-config.js?v=161"></script>
+  <script src="./api-client.js?v=161"></script>
 </head>
 <body>
   <header class="header"><h1>WAYFORWARD</h1><p>Study Centre Payment Receipt Upload</p></header>
@@ -49,6 +49,7 @@
           <div class="grid">
             <div class="group"><label for="branchId">Branch <span class="required">*</span></label><select id="branchId" class="control" required><option value="">Loading branches...</option></select></div>
             <div class="group"><label for="seatNumber">Seat Number <span class="required">*</span></label><input id="seatNumber" class="control" type="number" min="1" step="1" required placeholder="Enter seat number"></div>
+            <div class="group"><label for="mobileNumber">Registered mobile number <span class="required">*</span></label><input id="mobileNumber" class="control" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="10-digit registered mobile"></div>
             <div class="group"><label for="paymentDate">Payment Date</label><input id="paymentDate" class="control" type="text" readonly></div>
             <div class="group"><label for="feeMonth">Fee Month <span class="required">*</span></label><select id="feeMonth" class="control" required><option value="">Select fee month</option></select></div>
           </div>
@@ -56,7 +57,7 @@
           <div class="grid">
             <div class="group full"><label for="receiptImage">Payment Receipt Image <span class="required">*</span></label><div class="upload"><img id="preview" class="preview" alt="Receipt preview"><div id="placeholder" class="placeholder">Receipt image preview</div><div class="upload-picker"><input id="receiptImage" type="file" accept="image/jpeg,image/png,image/webp" required onchange="previewReceipt(event)"><div class="help">Choose an image from your phone or take a clear photo. JPG, PNG or WEBP only. Maximum size: 5 MB.</div></div></div></div>
           </div>
-          <div class="group" style="margin-top:12px;"><label style="display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.5;"><input id="whatsappOptIn" type="checkbox" style="margin-top:3px;">I agree to receive payment verification and account service updates from Wayforward Study Centre through WhatsApp. I can reply STOP to opt out.</label></div>
+          
           <div class="actions"><button type="button" class="button secondary" onclick="resetForm()">Clear</button><button id="submitButton" type="submit" class="button primary">Send Receipt</button></div>
         </form>
       </div>
@@ -120,8 +121,8 @@
       const payload = {
         branchId: document.getElementById('branchId').value,
         seatNumber: document.getElementById('seatNumber').value,
+        mobileNumber: document.getElementById('mobileNumber').value,
         feeMonth: document.getElementById('feeMonth').value,
-        whatsappOptIn: document.getElementById('whatsappOptIn').checked,
         receiptImage: { fileName: file.name, mimeType: file.type, dataUrl: receiptDataUrl }
       };
       setSubmitting(true);
@@ -138,7 +139,7 @@
       setSubmitting(false);
       if (!response || !response.success) return showError(response?.message || 'Unable to upload the payment receipt.');
       document.getElementById('formSection').style.display = 'none'; document.getElementById('successPanel').style.display = 'block';
-      document.getElementById('successText').textContent = `${response.studentName}, your receipt for ${submittedMonthLabel || response.feeMonth} was sent and is awaiting admin verification.`;
+      document.getElementById('successText').textContent = `Your receipt for ${submittedMonthLabel || response.feeMonth} was sent and is awaiting admin verification.`;
       document.getElementById('receiptNumber').textContent = response.receiptNumber; window.scrollTo({top:0,behavior:'smooth'});
     }
 

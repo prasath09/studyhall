@@ -1,6 +1,6 @@
 'use strict';
-let wpAdminKey='',wpRows=[],wpBusy=false;
-async function wpRpc(method,...args){if(!wpAdminKey){wpAdminKey=prompt('Enter WhatsApp payment admin key (GoDaddy secret)')||'';if(!wpAdminKey)throw new Error('Admin key required');}const r=await fetch(String(window.STUDYHALL_API_BASE).replace(/\/$/,'')+'/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+wpAdminKey},body:JSON.stringify({method,args}),cache:'no-store'});const j=await r.json();if(r.status===401)wpAdminKey='';if(!r.ok||!j.success)throw new Error(j.message||'Request failed');return j;}
+let wpRows=[],wpBusy=false;
+async function wpRpc(method,...args){const j=await window.studyhallAuth.call(method,...args);if(!j.success)throw new Error(j.message||'Request failed');return j;}
 const wpEl=id=>document.getElementById(id);const wpEsc=v=>escapeHtml(String(v??''));
 function wpNotice(t,error=false){const x=wpEl('wpNotice');x.textContent=t;x.classList.toggle('wa-error',error);x.hidden=!t;}
 async function loadWpPayments(){if(!currentBranchId)return;try{wpNotice('Loading…');const b=currentBranchId;const r=await wpRpc('wpList',b);if(b!==currentBranchId)return;wpRows=r.rows;renderWpPayments();wpNotice('');}catch(e){wpNotice(e.message,true);}}

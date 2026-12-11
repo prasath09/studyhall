@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8"><meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Daily Walk-in Application</title>
   <style>
@@ -15,8 +15,8 @@
     button:disabled{opacity:.6;cursor:not-allowed}.message{display:none;margin-top:16px;padding:13px;border-radius:8px;line-height:1.5}
     @media(max-width:650px){.wrap{margin:0;padding:0}.card{border-radius:0;min-height:100vh}.head,form{padding:21px}}
   </style>
-  <script src="./api-config.js"></script>
-  <script src="./api-client.js"></script>
+  <script src="./api-config.js?v=161"></script>
+  <script src="./api-client.js?v=161"></script>
 </head>
 <body>
   <div class="wrap"><div class="card">
@@ -34,6 +34,7 @@
     </form>
   </div></div>
   <script>
+    const dailyReference=new URLSearchParams(location.hash.slice(1)).get('daily')||'';
     document.addEventListener('DOMContentLoaded', () => {
       google.script.run.withSuccessHandler(response => {
         if (!response || !response.success) return showMessage(response?.message || 'Unable to load the form.', false);
@@ -43,6 +44,7 @@
         (response.branches || []).forEach(branch => { const option = document.createElement('option'); option.value = branch.branchId; option.textContent = branch.branchName; select.appendChild(option); });
         const requestedBranchId = new URLSearchParams(window.location.search).get('branchId');
         if (requestedBranchId && (response.branches || []).some(branch => branch.branchId === requestedBranchId)) select.value = requestedBranchId;
+        if(dailyReference){const button=document.getElementById('submitButton');button.disabled=true;google.script.run.withSuccessHandler(r=>{if(!r.success){showMessage(r.message,false);return;}select.value=r.branchId;select.disabled=true;const m=document.getElementById('mobileNumber');m.value=r.mobile;m.readOnly=true;document.getElementById('feeBox').textContent='₹75 payment verified. No additional payment required. Visit: '+r.visitDate;button.disabled=false;}).withFailureHandler(e=>showMessage(e.message,false)).dwPublic(dailyReference);}
       }).withFailureHandler(error => showMessage(error?.message || 'Unable to load the form.', false)).getDailyWalkInFormData();
     });
     function readOptionalFile(input) {
@@ -64,9 +66,9 @@
           button.disabled = false; button.textContent = 'Submit Daily Application';
           if (!response || !response.success) return showMessage(response?.message || 'Unable to submit.', false);
           showMessage(response.message + ' Application ID: ' + response.applicationId, true);
-          document.getElementById('dailyForm').reset();
+          if(dailyReference)button.disabled=true;else document.getElementById('dailyForm').reset();
         }).withFailureHandler(error => { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error?.message || 'Unable to submit.', false); })
-          .submitDailyWalkIn({ branchId: document.getElementById('branchId').value, studentName: document.getElementById('studentName').value, mobileNumber: document.getElementById('mobileNumber').value, aadhaarNumber: document.getElementById('aadhaarNumber').value, aadhaarDocument: documentData, whatsappOptIn: document.getElementById('whatsappOptIn').checked });
+          .submitDailyWalkIn({ dailyReference, branchId: document.getElementById('branchId').value, studentName: document.getElementById('studentName').value, mobileNumber: document.getElementById('mobileNumber').value, aadhaarNumber: document.getElementById('aadhaarNumber').value, aadhaarDocument: documentData, whatsappOptIn: document.getElementById('whatsappOptIn').checked });
       } catch (error) { button.disabled = false; button.textContent = 'Submit Daily Application'; showMessage(error.message, false); }
     }
     function showMessage(text, success) { const box = document.getElementById('message'); box.style.display = 'block'; box.style.background = success ? '#dcfce7' : '#fee2e2'; box.style.color = success ? '#166534' : '#991b1b'; box.textContent = text; }

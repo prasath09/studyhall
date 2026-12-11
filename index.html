@@ -888,8 +888,8 @@
   </style>
 
   <link rel="stylesheet" href="./admission.css">
-  <script src="./api-config.js"></script>
-  <script src="./api-client.js"></script>
+  <script src="./api-config.js?v=161"></script>
+  <script src="./api-client.js?v=161"></script>
 </head>
 
 <body>
@@ -897,7 +897,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.15.8 · TEST ONLY</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.16.1 · SECURE TEST</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -952,7 +952,7 @@
         <span class="sidebar-icon">⬡</span><span>Backup &amp; Restore</span>
       </button>
     </nav>
-    <div class="sidebar-footer">Single-admin mode</div>
+    <div class="sidebar-footer">Single-admin mode <button type="button" onclick="window.studyhallAuth.logout()" style="display:block;margin-top:8px;border:1px solid #ffffff55;background:transparent;color:white;border-radius:6px;padding:7px 12px;cursor:pointer;">Sign out</button></div>
   </aside>
   <div class="sidebar-overlay" onclick="closeAdminSidebar()"></div>
 
@@ -1375,6 +1375,7 @@
     </button>
   </div>
   <div style="padding:18px;overflow-x:auto;">
+    <div style="border:1px solid #cbd5e1;padding:14px;border-radius:10px;margin-bottom:16px"><h3>WhatsApp Daily Walk-in Payments</h3><p>Verify ₹75 before sending the registration form.</p><button class="wa-btn" onclick="loadDwPayments()">Refresh WhatsApp Payments</button><table style="width:100%;margin-top:12px"><thead><tr><th>Customer</th><th>Visit date</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead><tbody id="dwRows"></tbody></table></div>
     <div style="margin-bottom:14px;padding:12px;background:#eff6ff;border-radius:8px;color:#1e3a8a;">
       Public daily form: <strong><span id="dailyFormPath">daily.html</span></strong>
     </div>
@@ -3735,6 +3736,7 @@ function updateApprovalProrationPreview() {
       selectedRegistration.monthlyFee
     );
 
+  if(selectedRegistration.whatsappAdmission){preview.subscriptionFee=Number(selectedRegistration.whatsappAdmission.fee_due);preview.summary+=' · Approved WhatsApp first-month fee';}
   const depositAmount =
     Number(selectedRegistration.depositAmount || 0);
 
@@ -4636,7 +4638,7 @@ function printMemberApplicationById(memberId) {
   }
   const url = new URL('./application.html', window.location.href);
   url.searchParams.set('memberId', memberId);
-  window.open(url.toString(), '_blank', 'noopener');
+  window.open(url.toString(), '_blank');
 }
 
 let selectedRenewalMember = null;
@@ -4962,7 +4964,7 @@ function updateRenewalCalculation() {
   if (parts.length !== 2 || !parts[0] || !parts[1]) return;
   const periodFrom = new Date(parts[0], parts[1] - 1, 1);
   const periodTo = new Date(parts[0], parts[1], 0);
-  const monthlyFee = Number(selectedRenewalMember.monthlyFee) || 0;
+  const monthlyFee = Number(selectedRenewalMember.dueAmount ?? selectedRenewalMember.monthlyFee) || 0;
   const paidAmount = Number(selectedRenewalMember.paidAmount || 0);
   const remaining = Number(selectedRenewalMember.remainingAmount ?? Math.max(0, monthlyFee - paidAmount));
   const receivedNow = Number(document.getElementById('renewalPaymentAmount')?.value || 0);
@@ -8440,14 +8442,8 @@ function loadPendingDailyWalkIns() {
     return;
   }
   body.innerHTML = '<tr><td colspan="6" style="padding:30px;text-align:center;color:#6b7280;">Loading daily walk-ins...</td></tr>';
-  google.script.run
-    .withSuccessHandler(response => {
-      if (!response || !response.success) { showError(response?.message || 'Unable to load daily walk-ins.'); return; }
-      pendingDailyWalkIns = response.applications || [];
-      renderPendingDailyWalkIns();
-    })
-    .withFailureHandler(handleServerFailure)
-    .getPendingDailyWalkIns(currentBranchId);
+  const branch=currentBranchId; wpRpc('getPendingDailyWalkIns',branch).then(response=>{if(branch!==currentBranchId)return;pendingDailyWalkIns=response.applications||[];renderPendingDailyWalkIns();}).catch(e=>showError(e.message));
+  loadDwPayments();
   loadDailyWalkInReport();
 }
 
@@ -8592,7 +8588,7 @@ function reviewDailyWalkInApplication(applicationId) {
         <div><strong>Name</strong><br>${escapeHtml(item.studentName)}</div>
         <div><strong>Mobile</strong><br>${escapeHtml(item.mobileNumber)}</div>
         <div><strong>Aadhaar Number</strong><br>${escapeHtml(item.aadhaarNumber)}</div>
-        <div><strong>Daily Fee</strong><br>₹${Number(item.dailyFee || 75).toLocaleString('en-IN')}</div>
+        <div><strong>Daily Fee</strong><br>₹${Number(item.dailyFee || 75).toLocaleString('en-IN')} · ${item.verifiedPayment?"Verified WhatsApp payment — do not collect again":"Manual collection"}</div>
       </div>
       <div style="margin-top:16px;"><strong>Aadhaar Document</strong><br>${item.aadhaarDocumentUrl ? `<a href="${escapeHtml(item.aadhaarDocumentUrl)}" target="_blank" rel="noopener">View uploaded document</a>` : '<span style="color:#64748b;">Not uploaded (optional)</span>'}</div>
       <div style="margin-top:17px;"><label for="dailySeatNumber" style="display:block;font-weight:700;margin-bottom:7px;">Seat Number <span style="color:#b91c1c;">*</span></label><input id="dailySeatNumber" class="form-control" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter seat number for reporting only"><small style="display:block;margin-top:6px;color:#64748b;">Reporting only — this will not reserve or block the monthly seat.</small></div>
@@ -8614,27 +8610,18 @@ function submitDailyWalkInReview(applicationId, decision) {
   }
   if (!window.confirm(decision + ' daily application ' + applicationId + '?')) return;
   const remarks = document.getElementById('dailyReviewRemarks')?.value || '';
-  google.script.run
-    .withSuccessHandler(response => {
-      if (!response || !response.success) { showError(response?.message || 'Unable to complete review.'); return; }
-      document.getElementById('dailyReviewModal')?.remove();
-      window.alert(response.message); loadPendingDailyWalkIns();
-    })
-    .withFailureHandler(handleServerFailure)
-    .reviewDailyWalkIn({
-      applicationId: applicationId,
-      decision: decision,
-      seatNumber: seatNumber,
-      remarks: remarks
-    });
+  const item=pendingDailyWalkIns.find(r=>r.applicationId===applicationId);
+  const paidConfirmed=item?.verifiedPayment||decision!=='Approved'||confirm('Confirm actual manual walk-in fee received?');if(!paidConfirmed)return;
+  wpRpc('reviewDailyWalkIn',{applicationId,decision,seatNumber,remarks,paidConfirmed}).then(response=>{document.getElementById('dailyReviewModal')?.remove();alert(response.message);loadPendingDailyWalkIns()}).catch(e=>showError(e.message));
 }
 
   </script>
   <dialog id="waReviewDialog" class="wa-dialog"><div class="wa-dialog-header"><h2 id="waReviewTitle">Review</h2><button type="button" onclick="waClose()" aria-label="Close">×</button></div><div id="waReviewBody" class="wa-dialog-body"></div></dialog>
   <dialog id="waFileDialog" class="wa-dialog"><div class="wa-dialog-header"><h2>Uploaded document</h2><button type="button" onclick="document.getElementById('waFileDialog').close()" aria-label="Close">×</button></div><div id="waFileContent" class="wa-dialog-body wa-file-preview"></div></dialog>
   <script src="./admission-admin.js"></script>
-<script src="./wa-payments.js"></script>
+<script src="./wa-payments.js?v=161"></script>
 <script src="./subscriptions.js"></script>
 <script src="refund-settlement.js?v=158"></script>
+<script src="daily-payments.js?v=160"></script>
 </body>
 </html>
