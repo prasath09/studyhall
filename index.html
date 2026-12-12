@@ -889,7 +889,7 @@
 
   <link rel="stylesheet" href="./admission.css">
   <script src="./api-config.js?v=161"></script>
-  <script src="./api-client.js?v=161"></script>
+  <script src="./api-client.js?v=162"></script>
 </head>
 
 <body>
@@ -897,7 +897,7 @@
   <aside id="adminSidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
       <strong>WAYFORWARD</strong>
-      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.16.1 · SECURE TEST</span>
+      <span style="display:block;margin-top:3px;color:#c4b5fd;font-size:10px;font-weight:800;">ADMISSION MANAGEMENT V1.16.2 · SECURE TEST</span>
       <span>Study Centre Management</span>
     </div>
     <nav class="sidebar-nav">
@@ -1093,10 +1093,24 @@
           <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Time</th><th style="padding:10px;text-align:left;">Direction</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Event</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Status</th><th style="padding:10px;text-align:left;">Message ID</th></tr></thead>
           <tbody id="whatsappCentreLogs"><tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Loading WhatsApp messages...</td></tr></tbody>
         </table></div>
+        <h3 style="margin:24px 0 10px;">Manual Chats</h3>
+        <p class="subtext">The admission bot is paused for these contacts until an admin ends the chat. Open a conversation to read messages and reply during the WhatsApp service window.</p>
+        <div class="mobile-scroll"><table style="width:100%;min-width:650px;border-collapse:collapse;">
+          <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Course</th><th style="padding:10px;text-align:left;">Chat started</th><th style="padding:10px;text-align:left;">Last message</th><th style="padding:10px;text-align:left;">Action</th></tr></thead>
+          <tbody id="waManualChats"><tr><td colspan="5" style="padding:16px;">Loading chats...</td></tr></tbody>
+        </table></div>
+        <div id="waManualChatPanel" hidden style="margin-top:12px;border:1px solid #cbd5e1;border-radius:10px;padding:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;"><strong id="waManualChatTitle"></strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="refresh-button" type="button" id="waChatRefresh">Refresh</button><button class="refresh-button" type="button" id="waChatEnd" style="background:#475569;">End Chat / Resume Bot</button><button class="refresh-button" type="button" id="waChatClose" style="background:#64748b;">Close</button></div></div>
+          <p id="waManualChatNotice" role="status" style="margin:10px 0;"></p>
+          <div id="waManualChatHistory" style="background:#f1f5f9;border-radius:8px;max-height:380px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;"></div>
+          <label for="waManualChatText" style="display:block;margin-top:12px;font-weight:600;">Reply to student</label>
+          <textarea id="waManualChatText" rows="3" maxlength="4000" placeholder="Type your message..." style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+          <button class="refresh-button" type="button" id="waChatSend" style="background:#15803d;">Send via WhatsApp</button>
+        </div>
         <h3 style="margin:24px 0 10px;">Walk-in Enquiries</h3>
         <div class="mobile-scroll"><table style="width:100%;min-width:800px;border-collapse:collapse;">
-          <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Received</th><th style="padding:10px;text-align:left;">Enquiry ID</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Branch</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Action</th></tr></thead>
-          <tbody id="whatsappEnquiries"><tr><td colspan="6" style="padding:20px;text-align:center;color:#64748b;">Loading enquiries...</td></tr></tbody>
+          <thead><tr style="background:#f8fafc;"><th style="padding:10px;text-align:left;">Received</th><th style="padding:10px;text-align:left;">Enquiry ID</th><th style="padding:10px;text-align:left;">Contact</th><th style="padding:10px;text-align:left;">Branch</th><th style="padding:10px;text-align:left;">Course</th><th style="padding:10px;text-align:left;">Message</th><th style="padding:10px;text-align:left;">Action</th></tr></thead>
+          <tbody id="whatsappEnquiries"><tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">Loading enquiries...</td></tr></tbody>
         </table></div>
       </div>
     </section>
@@ -7996,7 +8010,7 @@ function loadWhatsAppCentre() {
     const status = document.getElementById('whatsappCentreStatus');
     status.style.background = response.configured ? '#dcfce7' : '#fef3c7';
     status.style.color = response.configured ? '#166534' : '#92400e';
-    status.textContent = response.configured ? 'WhatsApp Cloud API configuration is complete. Sends still require an approved template and recorded consent.' : 'WhatsApp sending is not fully configured. Add the required WhatsApp environment variables in the Node host; no messages will be sent until then.';
+    status.textContent = response.configured ? 'WhatsApp Cloud API configuration is complete. Manual replies use the customer service window; automated notifications require recorded consent and any required approved template.' : 'Some WhatsApp settings or the service template are missing. Inbound replies and manual chat require the configured Cloud API and webhook; template-based notifications additionally require an approved template.';
     const cards = [
       ['Cloud API', cfg.accessToken && cfg.phoneNumberId ? 'Configured' : 'Missing settings'],
       ['Phone Number ID', cfg.phoneNumberId || 'Missing'],
@@ -8012,13 +8026,14 @@ function loadWhatsAppCentre() {
     document.getElementById('whatsappCentreLogs').innerHTML = (response.logs || []).length
       ? response.logs.map(item => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.direction)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.eventKey)}</td><td style="padding:9px;max-width:360px;white-space:normal;">${escapeHtml(item.messageText)}</td><td style="padding:9px;">${escapeHtml(item.status)}</td><td style="padding:9px;">${escapeHtml(item.providerMessageId)}</td></tr>`).join('')
       : '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp messages recorded yet.</td></tr>';
+    renderWaManualChats(response.manualChats || []);
     document.getElementById('whatsappEnquiries').innerHTML = (response.inquiries || []).length
       ? response.inquiries.map(item => {
           const phone = String(item.phone || '').replace(/\D/g, '');
           const message = encodeURIComponent(`Hello ${item.displayName || ''}, regarding your enquiry ${item.inquiryId}. `);
-          return `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.inquiryId)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.branchId)}</td><td style="padding:9px;white-space:normal;">${escapeHtml(item.inquiryText)}</td><td style="padding:9px;"><a href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 10px;border-radius:7px;background:#15803d;color:#fff;text-decoration:none;font-weight:700;">Reply</a></td></tr>`;
+          return `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:9px;">${escapeHtml(item.createdAt)}</td><td style="padding:9px;">${escapeHtml(item.inquiryId)}</td><td style="padding:9px;">${escapeHtml(item.displayName)}<br><small>${escapeHtml(item.phone)}</small></td><td style="padding:9px;">${escapeHtml(item.branchId)}</td><td style="padding:9px;">${escapeHtml(item.course || "—")}</td><td style="padding:9px;white-space:normal;">${escapeHtml(item.inquiryText)}</td><td style="padding:9px;"><a href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 10px;border-radius:7px;background:#15803d;color:#fff;text-decoration:none;font-weight:700;">Reply</a></td></tr>`;
         }).join('')
-      : '<tr><td colspan="6" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp enquiries recorded yet.</td></tr>';
+      : '<tr><td colspan="7" style="padding:20px;text-align:center;color:#64748b;">No WhatsApp enquiries recorded yet.</td></tr>';
   }).withFailureHandler(handleServerFailure).getWhatsAppCenterData();
 }
 
@@ -8619,6 +8634,7 @@ function submitDailyWalkInReview(applicationId, decision) {
   <dialog id="waReviewDialog" class="wa-dialog"><div class="wa-dialog-header"><h2 id="waReviewTitle">Review</h2><button type="button" onclick="waClose()" aria-label="Close">×</button></div><div id="waReviewBody" class="wa-dialog-body"></div></dialog>
   <dialog id="waFileDialog" class="wa-dialog"><div class="wa-dialog-header"><h2>Uploaded document</h2><button type="button" onclick="document.getElementById('waFileDialog').close()" aria-label="Close">×</button></div><div id="waFileContent" class="wa-dialog-body wa-file-preview"></div></dialog>
   <script src="./admission-admin.js"></script>
+  <script src="./manual-chat.js?v=162"></script>
 <script src="./wa-payments.js?v=161"></script>
 <script src="./subscriptions.js"></script>
 <script src="refund-settlement.js?v=158"></script>
